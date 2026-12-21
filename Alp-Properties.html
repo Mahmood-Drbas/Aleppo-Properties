@@ -466,71 +466,78 @@ tbody tr:hover{background:#fafdfc}
 
 <script>
 /* ==================================================================
-   1) التخزين والبيانات
+   1) الاتصال بالخادم
    ================================================================== */
-const K = { users:'pm_users', owners:'pm_owners', logs:'pm_logs', session:'pm_session' };
-
-const getStore = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
-const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const nowISO = () => new Date().toISOString();
-
+const API_BASE = 'http://localhost:3000';
+const TOKEN_KEY = 'pm_token';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
 const ROLE_LABEL = { admin:'مدير النظام', employee:'موظف', viewer:'مشاهد' };
 
-/* ---------- تهيئة البيانات الأولية ---------- */
-function seed(){
-  if(!getStore(K.users)){
-    setStore(K.users, [
-      { id: uid(), name:'المدير العام', username:'admin', password:'admin123', role:'admin', active:true, createdAt: nowISO() },
-      { id: uid(), name:'موظف شؤون الأملاك', username:'emp', password:'emp123', role:'employee', active:true, createdAt: nowISO() }
-    ]);
-  }
-  if(!getStore(K.owners)){
-    const d = (y,m,day)=> `${day}/${m}/${y}`;
-    setStore(K.owners, [
-      { id: uid(), nationalId:'01010012345', verifyNo:'V-1001', buildingNo:'1', houseNo:'1', entrance:'0',
-        name:'أحمد', father:'محمد', family:'الخالدي', mother:'فاطمة', share:'2400',
-        project:'الخالدية', zone:'بلليرمون', contractNo:'', contractDate:'', marks:'',
-        notes:'ان المسكن الشعبي المذكور أعلاه لم يسجل حتى الآن في الصحائف العقارية لحين إنهاء عملية الإفراز في المنطقة .',
-        installments:'', createdAt: nowISO(), createdBy:'admin' },
+const PERMISSION_DEFS = [
+  { key:'dashboardView', label:'عرض لوحة التحكم', group:'لوحة التحكم' },
+  { key:'entryView', label:'عرض نافذة إدخال البيانات', group:'إدخال البيانات' },
+  { key:'entryCreate', label:'إضافة مالك', group:'إدخال البيانات' },
+  { key:'entryEdit', label:'تعديل مالك', group:'إدخال البيانات' },
+  { key:'entryDelete', label:'حذف مالك', group:'إدخال البيانات' },
+  { key:'certView', label:'عرض نافذة بيان الملكية', group:'بيان الملكية' },
+  { key:'certIssue', label:'إصدار بيان ملكية', group:'بيان الملكية' },
+  { key:'logsView', label:'عرض سجل العمليات', group:'سجل العمليات' },
+  { key:'usersView', label:'عرض نافذة إدارة المستخدمين', group:'إدارة المستخدمين' },
+  { key:'usersManage', label:'إضافة/تعديل/حذف المستخدمين', group:'إدارة المستخدمين' }
+];
 
-      { id: uid(), nationalId:'01010012346', verifyNo:'V-1002', buildingNo:'1', houseNo:'1', entrance:'0',
-        name:'سليم', father:'أحمد', family:'الخالدي', mother:'خديجة', share:'600 سهم\n1800 سهم',
-        project:'الخالدية', zone:'بلليرمون', contractNo:'228', contractDate:d(2001,7,7), marks:'',
-        notes:'', installments:'', createdAt: nowISO(), createdBy:'admin' },
-
-      { id: uid(), nationalId:'01010012347', verifyNo:'V-1003', buildingNo:'1', houseNo:'1', entrance:'0',
-        name:'ليلى', father:'محمود', family:'الحلبي', mother:'سميرة', share:'2400',
-        project:'الخالدية', zone:'بلليرمون', contractNo:'73', contractDate:d(2022,4,19), marks:'',
-        notes:'', installments:'', createdAt: nowISO(), createdBy:'admin' },
-
-      { id: uid(), nationalId:'01010022345', verifyNo:'V-2001', buildingNo:'2', houseNo:'3', entrance:'1',
-        name:'سامر', father:'إبراهيم', family:'القاضي', mother:'نجاح', share:'1800',
-        project:'الشهباء', zone:'الحمدانية', contractNo:'145', contractDate:d(2019,9,12), marks:'',
-        notes:'', installments:'قسطان شهريان', createdAt: nowISO(), createdBy:'admin' }
-    ]);
-  }
-  if(!getStore(K.logs)) setStore(K.logs, []);
+function can(permission){
+  return state.user && (state.user.role === 'admin' || state.user.permissions?.[permission]);
 }
 
-/* ---------- سجل العمليات ---------- */
-function addLog(action, details, target){
-  const logs = getStore(K.logs, []);
-  logs.unshift({
-    id: uid(), at: nowISO(),
-    user: state.user ? state.user.name : 'غير معروف',
-    username: state.user ? state.user.username : '—',
-    action, details: details || '', target: target || ''
-  });
-  setStore(K.logs, logs.slice(0, 500));
+function defaultPermissions(role){
+  const all = Object.fromEntries(PERMISSION_DEFS.map(p => [p.key, true]));
+  if(role === 'admin') return all;
+  if(role === 'employee') return {
+    ...all, usersView:false, usersManage:false
+  };
+  return {
+    dashboardView:true, entryView:true, entryCreate:false, entryEdit:false,
+    entryDelete:false, certView:true, certIssue:false, logsView:true,
+    usersView:false, usersManage:false
+  };
 }
+
+// إرسال طلب API وإرفاق JWT. أي 401 يُنهي الجلسة ويعيد شاشة الدخول.
+async function api(path, options = {}){
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { ...(options.headers || {}) };
+  if(options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  if(token) headers.Authorization = `Bearer ${token}`;
+  let response;
+  try{
+    response = await fetch(API_BASE + path, { ...options, headers });
+  }catch(e){
+    throw new Error('تعذّر الاتصال بالخادم. تأكد من تشغيل API على المنفذ 3000');
+  }
+  let data = {};
+  try{ data = await response.json(); }catch(e){}
+  if(response.status === 401){
+    localStorage.removeItem(TOKEN_KEY);
+    state.user = null;
+    state.editingId = null;
+    render();
+  }
+  if(!response.ok) throw new Error(data.error || 'حدث خطأ في الخادم');
+  return data;
+}
+
+async function loadOwners(){ state.owners = await api('/api/owners'); }
+async function loadUsers(){ state.users = await api('/api/users'); }
+async function loadLogs(){ state.logs = await api('/api/logs'); }
 
 /* ==================================================================
    2) الحالة العامة
    ================================================================== */
-const state = { user: null, page: 'dashboard', editingId: null, lastCertHtml: '', searchQuery: '' };
+const state = {
+  user:null, page:'dashboard', editingId:null, lastCertHtml:'', searchQuery:'',
+  owners:[], users:[], logs:[]
+};
 
 /* ==================================================================
    3) أدوات مساعدة (تنبيهات، مودال)
@@ -592,14 +599,21 @@ const PAGE_META = {
   logs:      { title:'سجل العمليات', crumb:'تتبّع جميع العمليات في النظام' }
 };
 
-function render(){
+async function render(){
   const login = document.getElementById('loginScreen');
   const app = document.getElementById('app');
   if(state.user){
+    const allowedPages = {
+      dashboard:'dashboardView', entry:'entryView', cert:'certView',
+      users:'usersView', logs:'logsView'
+    };
+    if(!can(allowedPages[state.page])) {
+      state.page = Object.keys(allowedPages).find(page => can(allowedPages[page])) || 'dashboard';
+    }
     login.classList.add('hidden');
     app.classList.remove('hidden');
     renderShell();
-    renderPage();
+    await renderPage();
   } else {
     login.classList.remove('hidden');
     app.classList.add('hidden');
@@ -611,6 +625,11 @@ function renderShell(){
   document.getElementById('uRole').textContent = ROLE_LABEL[state.user.role] || state.user.role;
   document.getElementById('uAvatar').textContent = (state.user.name || '؟').trim().charAt(0);
   document.querySelectorAll('.nav-item').forEach(b => {
+    const permission = {
+      dashboard:'dashboardView', entry:'entryView', cert:'certView',
+      users:'usersView', logs:'logsView'
+    }[b.dataset.page];
+    b.style.display = can(permission) ? '' : 'none';
     b.classList.toggle('active', b.dataset.page === state.page);
   });
   const meta = PAGE_META[state.page] || PAGE_META.dashboard;
@@ -618,11 +637,19 @@ function renderShell(){
   document.getElementById('pageCrumb').textContent = meta.crumb;
 }
 
-function renderPage(){
+async function renderPage(){
   const fn = PAGES[state.page] || PAGES.dashboard;
   const el = document.getElementById('page');
-  el.innerHTML = fn();
-  if(BIND[state.page]) BIND[state.page]();
+  const pagePermission = {
+    dashboard:'dashboardView', entry:'entryView', cert:'certView',
+    users:'usersView', logs:'logsView'
+  }[state.page];
+  if(!can(pagePermission)){
+    el.innerHTML = `<div class="card"><div class="empty"><b>غير مصرّح</b><span>لا تملك صلاحية الوصول إلى هذه النافذة</span></div></div>`;
+    return;
+  }
+  el.innerHTML = await fn();
+  if(BIND[state.page]) await BIND[state.page]();
 }
 
 /* ==================================================================
@@ -630,10 +657,13 @@ function renderPage(){
    ================================================================== */
 
 /* ---------------- لوحة التحكم ---------------- */
-function renderDashboard(){
-  const owners = getStore(K.owners, []);
-  const logs   = getStore(K.logs, []);
-  const users  = getStore(K.users, []).filter(u => u.active);
+async function renderDashboard(){
+  await Promise.all([loadOwners(), loadLogs()]);
+  if(state.user.role === 'admin') await loadUsers();
+  else state.users = [];
+  const owners = state.owners;
+  const logs = state.logs;
+  const users = state.users.filter(u => u.active);
 
   const units = new Set(owners.map(o => `${o.buildingNo}|${o.houseNo}|${o.entrance||'0'}`)).size;
   const certs = logs.filter(l => l.action === 'إصدار بيان ملكية').length;
@@ -673,18 +703,18 @@ function renderDashboard(){
       </div>
       <div class="card-pad">
         <div class="quick">
-          <button class="quick-btn" data-goto="entry">
+          ${can('entryView') ? `<button class="quick-btn" data-goto="entry">
             <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
             <div><b>إدخال بيانات مالك</b><span>إضافة سجل ملكية جديد</span></div>
-          </button>
-          <button class="quick-btn" data-goto="cert">
+          </button>` : ''}
+          ${can('certView') ? `<button class="quick-btn" data-goto="cert">
             <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M15 2v5h5"/></svg></div>
             <div><b>إصدار بيان ملكية</b><span>البحث وطباعة الوثيقة</span></div>
-          </button>
-          <button class="quick-btn" data-goto="logs">
+          </button>` : ''}
+          ${can('logsView') ? `<button class="quick-btn" data-goto="logs">
             <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
             <div><b>سجل العمليات</b><span>تتبّع النشاطات</span></div>
-          </button>
+          </button>` : ''}
         </div>
       </div>
     </div>
@@ -749,9 +779,11 @@ const FIELD_DEFS = [
   { k:'installments', l:'الأقساط',           ph:'مثال: قسطان شهريان' }
 ];
 
-function renderEntry(){
-  const owners = getStore(K.owners, []);
+async function renderEntry(){
+  await loadOwners();
+  const owners = state.owners;
   const editing = state.editingId ? owners.find(o => o.id === state.editingId) : null;
+  const canWrite = editing ? can('entryEdit') : can('entryCreate');
 
   const inputs = FIELD_DEFS.map(f => `
     <div class="field">
@@ -774,14 +806,14 @@ function renderEntry(){
       <button class="btn btn-gold btn-sm" id="fillDemo">تعبئة تجريبية</button>
     </div>
 
-    <div class="card">
+    ${canWrite ? `<div class="card">
       <div class="card-head">
         <div>
           <h3>${editing ? 'تعديل بيانات مالك' : 'بيانات المالك الجديد'}</h3>
           <div class="desc">الحقول المعلّمة بـ * إلزامية</div>
         </div>
         ${editing ? '<span class="badge badge-gold">وضع التعديل</span>' : ''}
-      </div>
+      </div>` : ''}
       <div class="card-pad">
         <form id="ownerForm">
           <div class="form-grid">
@@ -838,8 +870,8 @@ function renderRecordsTable(list){
           <td>${esc(o.contractNo || '—')}</td>
           <td>
             <div class="td-actions">
-              <button class="btn btn-ghost btn-sm" data-edit="${o.id}">تعديل</button>
-              <button class="btn btn-danger btn-sm" data-del="${o.id}">حذف</button>
+              ${can('entryEdit') ? `<button class="btn btn-ghost btn-sm" data-edit="${o.id}">تعديل</button>` : ''}
+              ${can('entryDelete') ? `<button class="btn btn-danger btn-sm" data-del="${o.id}">حذف</button>` : ''}
             </div>
           </td>
         </tr>`).join('')}
@@ -847,7 +879,8 @@ function renderRecordsTable(list){
 }
 
 /* ---------------- بيان ملكية ---------------- */
-function renderCert(){
+async function renderCert(){
+  await loadOwners();
   return `
     <div class="card">
       <div class="card-head">
@@ -895,11 +928,12 @@ function renderCert(){
     <div id="searchResults" style="margin-top:20px"></div>`;
 }
 
-function doSearch(){
+async function doSearch(){
   const q = {};
   document.querySelectorAll('[data-q]').forEach(el => q[el.dataset.q] = el.value.trim());
 
-  const owners = getStore(K.owners, []);
+  await loadOwners();
+  const owners = state.owners;
   const found = owners.filter(o => {
     if(q.buildingNo && String(o.buildingNo || '').trim() !== q.buildingNo) return false;
     if(q.houseNo    && String(o.houseNo    || '').trim() !== q.houseNo)    return false;
@@ -935,10 +969,10 @@ function doSearch(){
                 <span>المنطقة العقارية: ${esc(g.unit.zone || '—')} &nbsp;•&nbsp; المشروع: ${esc(g.unit.project || '—')} &nbsp;•&nbsp; ${g.items.length} مالك</span>
               </div>
             </div>
-            <button class="btn btn-primary" data-cert="${i}">
+            ${can('certIssue') ? `<button class="btn btn-primary" data-cert="${i}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               إصدار بيان الملكية
-            </button>
+            </button>` : '<span class="badge badge-gray">عرض فقط</span>'}
           </div>`).join('')}
       </div>
     </div>`;
@@ -1065,13 +1099,27 @@ function buildCertificateHTML(group, requester){
   </div>`;
 }
 
-function showCertificate(group, requester){
+async function showCertificate(group, requester){
+  if(!can('certIssue')){
+    toast('لا تملك صلاحية إصدار بيان ملكية', 'error');
+    return;
+  }
   const html = buildCertificateHTML(group, requester);
   state.lastCertHtml = html;
 
-  addLog('إصدار بيان ملكية',
-    `بناء ${group.unit.buildingNo} — مسكن ${group.unit.houseNo} — مدخل ${group.unit.entrance} (${group.items.length} مالك)`,
-    `B${group.unit.buildingNo}/H${group.unit.houseNo}`);
+  try{
+    await api('/api/logs', {
+      method:'POST',
+      body:JSON.stringify({
+        action:'إصدار بيان ملكية',
+        details:`بناء ${group.unit.buildingNo} — مسكن ${group.unit.houseNo} — مدخل ${group.unit.entrance} (${group.items.length} مالك)`,
+        target:`B${group.unit.buildingNo}/H${group.unit.houseNo}`
+      })
+    });
+  }catch(err){
+    toast(err.message, 'error');
+    return;
+  }
 
   openModal({
     title: 'معاينة وثيقة بيان الملكية',
@@ -1092,8 +1140,58 @@ function showCertificate(group, requester){
 }
 
 /* ---------------- إدارة المستخدمين ---------------- */
-function renderUsers(){
-  const users = getStore(K.users, []);
+function openPermissionsModal(user){
+  const permissions = user.permissions || defaultPermissions(user.role);
+  const groups = [...new Set(PERMISSION_DEFS.map(p => p.group))];
+  const body = `
+    <form id="permissionsForm">
+      <div class="desc" style="margin-bottom:14px">اختر الصلاحيات المسموح بها للمستخدم ${esc(user.name)}</div>
+      ${groups.map(group => `
+        <div style="margin-bottom:16px">
+          <h4 style="margin-bottom:8px">${esc(group)}</h4>
+          <div class="form-grid">
+            ${PERMISSION_DEFS.filter(p => p.group === group).map(p => `
+              <label class="field" style="flex-direction:row;align-items:center;gap:8px">
+                <input type="checkbox" data-permission="${p.key}" ${permissions[p.key] ? 'checked' : ''}>
+                <span>${esc(p.label)}</span>
+              </label>`).join('')}
+          </div>
+        </div>`).join('')}
+    </form>`;
+
+  openModal({
+    title:'تعديل صلاحيات المستخدم',
+    body,
+    footer:`<button class="btn btn-primary" type="submit" form="permissionsForm" id="savePermissions">حفظ الصلاحيات</button>
+            <button class="btn btn-outline" type="button" id="cancelPermissions">إلغاء</button>`,
+    width:720
+  });
+
+  document.getElementById('cancelPermissions').onclick = closeModal;
+  document.getElementById('permissionsForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const next = {};
+    PERMISSION_DEFS.forEach(p => {
+      next[p.key] = Boolean(document.querySelector(`[data-permission="${p.key}"]`)?.checked);
+    });
+    try{
+      await api('/api/users/' + user.id, {
+        method:'PATCH',
+        body:JSON.stringify({ permissions:next })
+      });
+      closeModal();
+      toast('تم حفظ صلاحيات المستخدم');
+      await renderPage();
+    }catch(err){ toast(err.message, 'error'); }
+  });
+}
+
+async function renderUsers(){
+  if(state.user.role !== 'admin'){
+    return `<div class="card"><div class="empty"><b>غير مصرّح</b><span>إدارة المستخدمين متاحة لمدير النظام فقط</span></div></div>`;
+  }
+  await loadUsers();
+  const users = state.users;
   const isAdmin = state.user.role === 'admin';
 
   return `
@@ -1139,6 +1237,7 @@ function renderUsers(){
                 <td><span class="badge ${u.active ? 'badge-green' : 'badge-red'}">${u.active ? 'نشط' : 'موقوف'}</span></td>
                 <td style="color:var(--muted);white-space:nowrap">${fmtDate(u.createdAt)}</td>
                 ${isAdmin ? `<td><div class="td-actions">
+                  ${u.role !== 'admin' ? `<button class="btn btn-ghost btn-sm" data-perm-user="${u.id}">صلاحيات</button>` : ''}
                   <button class="btn btn-ghost btn-sm" data-toggle-user="${u.id}">${u.active ? 'إيقاف' : 'تنشيط'}</button>
                   <button class="btn btn-danger btn-sm" data-del-user="${u.id}">حذف</button>
                 </div></td>` : ''}
@@ -1150,8 +1249,9 @@ function renderUsers(){
 }
 
 /* ---------------- سجل العمليات ---------------- */
-function renderLogs(){
-  const logs = getStore(K.logs, []);
+async function renderLogs(){
+  await loadLogs();
+  const logs = state.logs;
   return `
     <div class="card">
       <div class="card-head">
@@ -1241,7 +1341,7 @@ const BIND = {
     };
 
     // ---- حفظ ----
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const data = {};
       let ok = true;
@@ -1254,50 +1354,42 @@ const BIND = {
       });
       if(!ok) return;
 
-      const owners = getStore(K.owners, []);
-
-      if(state.editingId){
-        const idx = owners.findIndex(o => o.id === state.editingId);
-        if(idx > -1){
-          owners[idx] = { ...owners[idx], ...data, updatedAt: nowISO(), updatedBy: state.user.username };
-          setStore(K.owners, owners);
-          addLog('تعديل مالك', `${data.name} ${data.family || ''} — بناء ${data.buildingNo} مسكن ${data.houseNo}`, state.editingId);
+      try{
+        if(state.editingId){
+          await api('/api/owners/' + state.editingId, { method:'PUT', body:JSON.stringify(data) });
           toast('تم حفظ التعديلات بنجاح');
+        }else{
+          await api('/api/owners', { method:'POST', body:JSON.stringify(data) });
+          toast('تم حفظ بيانات المالك بنجاح');
         }
         state.editingId = null;
-      } else {
-        owners.push({ id: uid(), ...data, createdAt: nowISO(), createdBy: state.user.username });
-        setStore(K.owners, owners);
-        addLog('إضافة مالك', `${data.name} ${data.family || ''} — بناء ${data.buildingNo} مسكن ${data.houseNo}`, '');
-        toast('تم حفظ بيانات المالك بنجاح');
-      }
-      renderPage();
+        await renderPage();
+      }catch(err){ toast(err.message, 'error'); }
     });
 
     // ---- تفريغ ----
-    document.getElementById('resetForm').onclick = () => {
+    document.getElementById('resetForm').onclick = async () => {
       form.querySelectorAll('[data-f]').forEach(el => el.value = '');
       state.editingId = null;
-      renderPage();
+      await renderPage();
     };
 
     const cancelEdit = document.getElementById('cancelEdit');
-    if(cancelEdit) cancelEdit.onclick = () => { state.editingId = null; renderPage(); };
+    if(cancelEdit) cancelEdit.onclick = async () => { state.editingId = null; await renderPage(); };
 
     // ---- تعديل / حذف من الجدول ----
     document.querySelectorAll('[data-edit]').forEach(b => {
-      b.onclick = () => { state.editingId = b.dataset.edit; renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
+      b.onclick = async () => { state.editingId = b.dataset.edit; await renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
     });
     document.querySelectorAll('[data-del]').forEach(b => {
       b.onclick = () => {
-        const owners = getStore(K.owners, []);
-        const rec = owners.find(o => o.id === b.dataset.del);
-        confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟ لا يمكن التراجع عن هذا الإجراء.`, () => {
-          const list = getStore(K.owners, []).filter(o => o.id !== b.dataset.del);
-          setStore(K.owners, list);
-          addLog('حذف مالك', `${rec.name} ${rec.family || ''} — بناء ${rec.buildingNo} مسكن ${rec.houseNo}`, rec.id);
-          toast('تم حذف السجل', 'success');
-          renderPage();
+        const rec = state.owners.find(o => o.id === Number(b.dataset.del));
+        confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟ لا يمكن التراجع عن هذا الإجراء.`, async () => {
+          try{
+            await api('/api/owners/' + b.dataset.del, { method:'DELETE' });
+            toast('تم حذف السجل', 'success');
+            await renderPage();
+          }catch(err){ toast(err.message, 'error'); }
         }, true);
       };
     });
@@ -1306,7 +1398,7 @@ const BIND = {
     const rs = document.getElementById('recSearch');
     rs.addEventListener('input', () => {
       const q = rs.value.trim();
-      const owners = getStore(K.owners, []);
+      const owners = state.owners;
       const filtered = q ? owners.filter(o =>
         [o.name, o.family, o.father, o.mother, o.buildingNo, o.houseNo, o.zone, o.project, o.contractNo, o.nationalId]
           .some(v => String(v || '').includes(q))
@@ -1314,17 +1406,17 @@ const BIND = {
       document.getElementById('recTableWrap').innerHTML = renderRecordsTable(filtered);
       // إعادة ربط أزرار الجدول
       document.querySelectorAll('[data-edit]').forEach(b => {
-        b.onclick = () => { state.editingId = b.dataset.edit; renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
+        b.onclick = async () => { state.editingId = b.dataset.edit; await renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
       });
       document.querySelectorAll('[data-del]').forEach(b => {
         b.onclick = () => {
-          const owners2 = getStore(K.owners, []);
-          const rec = owners2.find(o => o.id === b.dataset.del);
-          confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟`, () => {
-            setStore(K.owners, getStore(K.owners, []).filter(o => o.id !== b.dataset.del));
-            addLog('حذف مالك', `${rec.name} ${rec.family || ''}`, rec.id);
-            toast('تم حذف السجل');
-            renderPage();
+          const rec = state.owners.find(o => o.id === Number(b.dataset.del));
+          confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟`, async () => {
+            try{
+              await api('/api/owners/' + b.dataset.del, { method:'DELETE' });
+              toast('تم حذف السجل');
+              await renderPage();
+            }catch(err){ toast(err.message, 'error'); }
           }, true);
         };
       });
@@ -1332,9 +1424,9 @@ const BIND = {
   },
 
   cert(){
-    document.getElementById('searchForm').addEventListener('submit', e => {
+    document.getElementById('searchForm').addEventListener('submit', async e => {
       e.preventDefault();
-      doSearch();
+      await doSearch();
     });
     document.getElementById('clearSearch').onclick = () => {
       document.querySelectorAll('[data-q]').forEach(el => { if(el.dataset.q !== 'requester') el.value = ''; });
@@ -1345,7 +1437,7 @@ const BIND = {
   users(){
     const form = document.getElementById('userForm');
     if(form){
-      form.addEventListener('submit', e => {
+      form.addEventListener('submit', async e => {
         e.preventDefault();
         const name = document.getElementById('nuName').value.trim();
         const username = document.getElementById('nuUser').value.trim();
@@ -1354,40 +1446,52 @@ const BIND = {
 
         if(!name || !username || !password){ toast('يرجى تعبئة جميع الحقول الإلزامية', 'error'); return; }
 
-        const users = getStore(K.users, []);
-        if(users.some(u => u.username === username)){ toast('اسم المستخدم مستخدم مسبقاً', 'error'); return; }
-
-        users.push({ id: uid(), name, username, password, role, active:true, createdAt: nowISO() });
-        setStore(K.users, users);
-        addLog('إضافة مستخدم', `${name} (${username}) — ${ROLE_LABEL[role]}`, username);
-        toast('تمت إضافة المستخدم بنجاح');
-        renderPage();
+        try{
+          await api('/api/users', {
+            method:'POST',
+            body:JSON.stringify({
+              name, username, password, role,
+              permissions:defaultPermissions(role)
+            })
+          });
+          toast('تمت إضافة المستخدم بنجاح');
+          await renderPage();
+        }catch(err){ toast(err.message, 'error'); }
       });
     }
 
-    document.querySelectorAll('[data-toggle-user]').forEach(b => {
+    document.querySelectorAll('[data-perm-user]').forEach(b => {
       b.onclick = () => {
-        const users = getStore(K.users, []);
-        const u = users.find(x => x.id === b.dataset.toggleUser);
+        const user = state.users.find(x => x.id === Number(b.dataset.permUser));
+        if(user) openPermissionsModal(user);
+      };
+    });
+
+    document.querySelectorAll('[data-toggle-user]').forEach(b => {
+      b.onclick = async () => {
+        const u = state.users.find(x => x.id === Number(b.dataset.toggleUser));
         if(u.id === state.user.id){ toast('لا يمكنك إيقاف حسابك الحالي', 'warn'); return; }
-        u.active = !u.active;
-        setStore(K.users, users);
-        addLog('تعديل مستخدم', `${u.name} → ${u.active ? 'تنشيط' : 'إيقاف'}`, u.username);
-        toast(u.active ? 'تم تنشيط المستخدم' : 'تم إيقاف المستخدم');
-        renderPage();
+        try{
+          await api('/api/users/' + u.id, {
+            method:'PATCH',
+            body:JSON.stringify({ active: !u.active })
+          });
+          toast(!u.active ? 'تم تنشيط المستخدم' : 'تم إيقاف المستخدم');
+          await renderPage();
+        }catch(err){ toast(err.message, 'error'); }
       };
     });
 
     document.querySelectorAll('[data-del-user]').forEach(b => {
       b.onclick = () => {
-        const users = getStore(K.users, []);
-        const u = users.find(x => x.id === b.dataset.delUser);
+        const u = state.users.find(x => x.id === Number(b.dataset.delUser));
         if(u.id === state.user.id){ toast('لا يمكنك حذف حسابك الحالي', 'error'); return; }
-        confirmDialog('حذف مستخدم', `هل أنت متأكد من حذف المستخدم "${u.name}"؟`, () => {
-          setStore(K.users, users.filter(x => x.id !== u.id));
-          addLog('حذف مستخدم', `${u.name} (${u.username})`, u.username);
-          toast('تم حذف المستخدم');
-          renderPage();
+        confirmDialog('حذف مستخدم', `هل أنت متأكد من حذف المستخدم "${u.name}"؟`, async () => {
+          try{
+            await api('/api/users/' + u.id, { method:'DELETE' });
+            toast('تم حذف المستخدم');
+            await renderPage();
+          }catch(err){ toast(err.message, 'error'); }
         }, true);
       };
     });
@@ -1397,7 +1501,7 @@ const BIND = {
     const ls = document.getElementById('logSearch');
     ls.addEventListener('input', () => {
       const q = ls.value.trim();
-      const logs = getStore(K.logs, []);
+      const logs = state.logs;
       const filtered = q ? logs.filter(l =>
         [l.action, l.details, l.user, l.username].some(v => String(v || '').includes(q))
       ) : logs;
@@ -1455,67 +1559,63 @@ function parseBarcode(raw){
 /* ==================================================================
    8) المصادقة
    ================================================================== */
-document.getElementById('loginForm').addEventListener('submit', e => {
+document.getElementById('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const username = document.getElementById('lgUser').value.trim();
   const password = document.getElementById('lgPass').value;
   const errBox = document.getElementById('loginError');
 
-  const users = getStore(K.users, []);
-  const user = users.find(u => u.username === username && u.password === password);
-
-  if(!user){
-    errBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+  try{
+    const result = await api('/api/auth/login', {
+      method:'POST',
+      body:JSON.stringify({ username, password })
+    });
+    localStorage.setItem(TOKEN_KEY, result.token);
+    errBox.style.display = 'none';
+    state.user = result.user;
+    state.page = 'dashboard';
+    await render();
+  }catch(err){
+    errBox.textContent = err.message;
     errBox.style.display = 'block';
-    return;
   }
-  if(!user.active){
-    errBox.textContent = 'هذا الحساب موقوف — يرجى مراجعة مدير النظام';
-    errBox.style.display = 'block';
-    return;
-  }
-
-  errBox.style.display = 'none';
-  state.user = user;
-  state.page = 'dashboard';
-  setStore(K.session, { id: user.id, at: nowISO() });
-  addLog('تسجيل دخول', `دخول المستخدم ${user.name}`, user.username);
-  render();
 });
 
-document.querySelector('[data-action="logout"]').addEventListener('click', () => {
-  if(state.user) addLog('تسجيل خروج', `خروج المستخدم ${state.user.name}`, state.user.username);
+document.querySelector('[data-action="logout"]').addEventListener('click', async () => {
+  try{ await api('/api/auth/logout', { method:'POST' }); }catch(e){}
   state.user = null;
   state.editingId = null;
-  localStorage.removeItem(K.session);
+  localStorage.removeItem(TOKEN_KEY);
   document.getElementById('lgUser').value = '';
   document.getElementById('lgPass').value = '';
-  render();
+  await render();
 });
 
 /* ==================================================================
    9) التنقّل الجانبي
    ================================================================== */
-document.querySelector('.sidebar').addEventListener('click', e => {
+document.querySelector('.sidebar').addEventListener('click', async e => {
   const btn = e.target.closest('[data-page]');
   if(!btn) return;
   state.page = btn.dataset.page;
   state.editingId = null;
-  render();
+  await render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 /* ==================================================================
    10) الإقلاع
    ================================================================== */
-function init(){
-  seed();
-  const session = getStore(K.session, null);
-  if(session){
-    const u = getStore(K.users, []).find(x => x.id === session.id && x.active);
-    if(u) state.user = u;
+async function init(){
+  if(localStorage.getItem(TOKEN_KEY)){
+    try{
+      const result = await api('/api/auth/me');
+      state.user = result.user;
+    }catch(e){
+      localStorage.removeItem(TOKEN_KEY);
+    }
   }
-  render();
+  await render();
 }
 init();
 
