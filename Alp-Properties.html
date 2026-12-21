@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام إدارة الملكيات — مجلس مدينة حلب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ================= المتغيرات والأساسيات ================= */
+:root{
+  --bg:#f3f7f5;
+  --card:#ffffff;
+  --primary:#0f5132;
+  --primary-600:#146b43;
+  --primary-700:#0a3a24;
+  --primary-50:#e9f4ee;
+  --accent:#c9a227;
+  --accent-50:#fbf5e2;
+  --text:#12201a;
+  --muted:#6b7c74;
+  --border:#e2e8e5;
+  --danger:#c0392b;
+  --danger-50:#fdecea;
+  --info:#1c6ea4;
+  --radius:14px;
+  --radius-sm:10px;
+  --shadow:0 4px 20px rgba(15,81,50,.08);
+  --shadow-lg:0 18px 50px rgba(15,81,50,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit;font-size:14px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#c3d3cb;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:#9fb5aa}
+
+/* ================= شاشة الدخول ================= */
+#loginScreen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(circle at 15% 15%, #17784c 0%, #0f5132 42%, #06251a 100%);
+  position:relative;overflow:hidden;
+}
+#loginScreen::before{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size:26px 26px;opacity:.7;
+}
+#loginScreen::after{
+  content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+  border:1px solid rgba(201,162,39,.22);left:-160px;bottom:-200px;
+}
+.login-card{
+  position:relative;z-index:2;background:var(--card);width:100%;max-width:430px;
+  border-radius:22px;padding:38px 34px 30px;box-shadow:0 30px 70px rgba(0,0,0,.35);
+  animation:pop .5s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.login-emblem{
+  width:72px;height:72px;margin:0 auto 16px;border-radius:50%;
+  background:linear-gradient(145deg,var(--primary-600),var(--primary-700));
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 10px 26px rgba(15,81,50,.35);
+}
+.login-card h1{font-size:21px;font-weight:800;text-align:center;letter-spacing:-.2px}
+.login-card .sub{text-align:center;color:var(--muted);font-size:13.5px;margin-bottom:26px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:600;color:#31463d;margin-bottom:6px}
+.input{
+  width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  background:#fbfdfc;transition:.18s;outline:none;color:var(--text);
+}
+.input:focus{border-color:var(--primary-600);background:#fff;box-shadow:0 0 0 4px rgba(20,107,67,.1)}
+.input::placeholder{color:#9aaba3}
+textarea.input{resize:vertical;min-height:78px;line-height:1.6}
+select.input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7c74' stroke-width='2.5'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:left 14px center;padding-left:38px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 20px;border-radius:var(--radius-sm);font-weight:700;font-size:14.5px;
+  transition:.18s;white-space:nowrap;
+}
+.btn-primary{background:linear-gradient(180deg,var(--primary-600),var(--primary));color:#fff;box-shadow:0 6px 18px rgba(15,81,50,.25)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,81,50,.32)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{background:var(--primary-50);color:var(--primary);}
+.btn-ghost:hover{background:#dcebe3}
+.btn-outline{background:#fff;border:1.5px solid var(--border);color:#31463d}
+.btn-outline:hover{border-color:var(--primary-600);color:var(--primary)}
+.btn-danger{background:var(--danger-50);color:var(--danger)}
+.btn-danger:hover{background:#fbdcd8}
+.btn-gold{background:linear-gradient(180deg,#d8b23a,#b8901f);color:#fff;box-shadow:0 6px 18px rgba(184,144,31,.3)}
+.btn-gold:hover{transform:translateY(-1px)}
+.btn-block{width:100%}
+.btn-sm{padding:7px 13px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+.login-hint{
+  margin-top:18px;background:var(--accent-50);border:1px dashed #e3d18a;border-radius:10px;
+  padding:10px 14px;font-size:12.5px;color:#7a6414;text-align:center;line-height:1.9;
+}
+.login-hint b{font-weight:700}
+.login-error{
+  background:var(--danger-50);color:var(--danger);border-radius:9px;padding:9px 13px;
+  font-size:13px;font-weight:600;margin-bottom:14px;display:none;
+}
+
+/* ================= الهيكل العام ================= */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:262px;flex-shrink:0;background:linear-gradient(180deg,#0f5132 0%,#0a3a24 100%);
+  color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:6px 8px 18px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:12px}
+.brand-emblem{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(145deg,rgba(201,162,39,.95),rgba(160,124,20,.95));
+  display:flex;align-items:center;justify-content:center;color:#0a3a24;
+}
+.brand-text b{display:block;font-size:14.5px;font-weight:800;line-height:1.3}
+.brand-text span{font-size:11.5px;color:#a9c9ba;font-weight:500}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;
+  color:#c9ddd4;font-size:14.5px;font-weight:600;transition:.16s;width:100%;text-align:right;
+}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.nav-item svg{flex-shrink:0;opacity:.9}
+.sidebar-foot{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.09);font-size:11.5px;color:#8fb3a3;text-align:center;line-height:1.8}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  background:#fff;border-bottom:1px solid var(--border);padding:14px 26px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  position:sticky;top:0;z-index:20;
+}
+.topbar h2{font-size:18px;font-weight:800;letter-spacing:-.2px}
+.topbar .crumb{font-size:12.5px;color:var(--muted);font-weight:500}
+.user-chip{display:flex;align-items:center;gap:10px}
+.avatar{
+  width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,var(--primary-600),var(--primary));
+  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;
+}
+.user-meta b{display:block;font-size:13.5px;font-weight:700;line-height:1.3}
+.user-meta span{font-size:11.5px;color:var(--muted)}
+.page{padding:26px;flex:1}
+
+/* ================= البطاقات ================= */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border)}
+.card-pad{padding:22px}
+.card-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.card-head h3{font-size:15.5px;font-weight:800}
+.card-head .desc{font-size:12.5px;color:var(--muted);font-weight:500}
+
+/* ================= لوحة التحكم ================= */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:22px}
+.stat{
+  background:#fff;border-radius:var(--radius);padding:20px;border:1px solid var(--border);
+  box-shadow:var(--shadow);display:flex;align-items:center;gap:15px;transition:.2s;
+}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.stat-icon{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-icon.green{background:var(--primary-50);color:var(--primary)}
+.stat-icon.gold{background:var(--accent-50);color:#a8801a}
+.stat-icon.blue{background:#e8f1f8;color:var(--info)}
+.stat-icon.red{background:var(--danger-50);color:var(--danger)}
+.stat-val{font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.5px}
+.stat-lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.quick-btn{
+  background:#fff;border:1.5px dashed var(--border);border-radius:var(--radius);padding:22px;
+  display:flex;align-items:center;gap:14px;text-align:right;transition:.2s;
+}
+.quick-btn:hover{border-color:var(--primary-600);background:var(--primary-50);transform:translateY(-2px)}
+.quick-btn .qi{width:46px;height:46px;border-radius:13px;background:var(--primary-50);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.quick-btn b{display:block;font-size:14.5px;font-weight:700}
+.quick-btn span{font-size:12.5px;color:var(--muted)}
+
+/* ================= الجداول ================= */
+.table-wrap{overflow-x:auto;border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{
+  background:#f6faf8;text-align:right;padding:12px 14px;font-weight:700;font-size:12.5px;
+  color:#41564c;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody td{padding:12px 14px;border-bottom:1px solid #eff4f1;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafdfc}
+.td-actions{display:flex;gap:6px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;
+  font-size:11.5px;font-weight:700;
+}
+.badge-green{background:var(--primary-50);color:var(--primary)}
+.badge-gold{background:var(--accent-50);color:#8a6a12}
+.badge-blue{background:#e8f1f8;color:var(--info)}
+.badge-red{background:var(--danger-50);color:var(--danger)}
+.badge-gray{background:#eef2f0;color:#5c6f66}
+.empty{text-align:center;padding:46px 20px;color:var(--muted)}
+.empty svg{opacity:.35;margin-bottom:12px}
+.empty b{display:block;font-size:15px;color:#41564c;margin-bottom:4px}
+
+/* ================= النماذج ================= */
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.form-grid .span-2{grid-column:span 2}
+.form-grid .span-3{grid-column:span 3}
+.form-section-title{
+  grid-column:span 3;font-size:13px;font-weight:800;color:var(--primary);
+  display:flex;align-items:center;gap:9px;margin-top:6px;padding-bottom:8px;border-bottom:1px dashed var(--border);
+}
+.form-section-title::before{content:"";width:4px;height:15px;background:var(--accent);border-radius:3px}
+.required::after{content:" *";color:var(--danger)}
+.form-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+/* شريط الماسح */
+.scan-bar{
+  background:linear-gradient(135deg,#0f5132,#146b43);border-radius:var(--radius);
+  padding:18px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  box-shadow:0 8px 24px rgba(15,81,50,.22);
+}
+.scan-bar .scan-ic{
+  width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);
+  display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;
+}
+.scan-bar .scan-txt{flex:1;min-width:200px}
+.scan-bar .scan-txt b{color:#fff;font-size:14.5px;display:block}
+.scan-bar .scan-txt span{color:#b6d4c6;font-size:12px}
+.scan-input{
+  flex:1;min-width:250px;padding:11px 15px;border-radius:10px;border:none;outline:none;
+  background:rgba(255,255,255,.96);font-size:14px;font-weight:600;
+}
+.scan-input:focus{box-shadow:0 0 0 4px rgba(201,162,39,.4)}
+
+/* ================= نتائج البحث ================= */
+.result-card{
+  border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:#fff;transition:.2s;
+}
+.result-card:hover{border-color:var(--primary-600);box-shadow:var(--shadow)}
+.result-unit{display:flex;align-items:center;gap:15px}
+.result-badge{
+  width:56px;height:56px;border-radius:15px;background:var(--primary-50);color:var(--primary);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;
+}
+.result-badge b{font-size:17px;line-height:1}
+.result-badge span{font-size:9.5px;font-weight:600;opacity:.7}
+.result-info b{font-size:15px;font-weight:800;display:block}
+.result-info span{font-size:12.5px;color:var(--muted)}
+
+/* ================= المودال ================= */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(6,30,20,.55);backdrop-filter:blur(3px);
+  z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:26px;overflow:auto;
+  animation:fade .22s ease;
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{
+  background:#fff;border-radius:var(--radius);width:100%;max-width:860px;
+  box-shadow:0 30px 80px rgba(0,0,0,.4);animation:slideUp .28s cubic-bezier(.2,.9,.3,1.1);
+  margin:auto;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.modal-head{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px}
+.modal-head h3{font-size:16px;font-weight:800}
+.modal-body{padding:22px}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}
+.icon-btn{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:.16s}
+.icon-btn:hover{background:#f0f5f2;color:var(--text)}
+
+/* ================= التنبيهات ================= */
+#toasts{position:fixed;bottom:22px;left:22px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.toast{
+  background:#fff;border-radius:11px;padding:13px 18px;box-shadow:0 12px 34px rgba(0,0,0,.18);
+  display:flex;align-items:center;gap:11px;font-size:13.5px;font-weight:600;
+  border-right:4px solid var(--primary);animation:toastIn .3s cubic-bezier(.2,.9,.3,1.2);min-width:270px;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.toast.error{border-right-color:var(--danger)}
+.toast.warn{border-right-color:var(--accent)}
+.toast.info{border-right-color:var(--info)}
+
+/* ================= وثيقة بيان الملكية ================= */
+.cert{
+  width:210mm;max-width:100%;background:#fff;color:#000;padding:16mm 15mm;
+  font-family:'Cairo',sans-serif;font-size:12.5px;line-height:1.75;
+  margin:0 auto;box-shadow:0 8px 30px rgba(0,0,0,.12);
+}
+.cert-head{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;border-bottom:2.5px solid #000;padding-bottom:12px}
+.cert-head .side{font-size:11.5px;font-weight:700;line-height:1.9}
+.cert-head .side.en{direction:ltr;text-align:left;font-weight:600}
+.cert-logo{
+  width:78px;height:78px;border-radius:50%;border:2px solid #000;
+  display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;
+  text-align:center;line-height:1.3;padding:6px;
+}
+.cert-title{text-align:center;font-size:24px;font-weight:800;letter-spacing:2px;margin:16px 0 14px}
+.cert-meta{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;font-weight:700;
+  border:1.5px solid #000;border-radius:6px;padding:10px 14px;margin-bottom:12px;
+}
+.cert-meta .cell{padding:2px 0}
+.cert-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;font-weight:700;margin-bottom:12px}
+.cert-box{border:1.5px solid #000;border-radius:6px;padding:9px 13px;min-height:44px}
+.cert-box .lbl{font-size:11px;color:#333;font-weight:700;margin-bottom:2px}
+.cert h4{font-size:14px;font-weight:800;margin:14px 0 8px;padding-right:9px;border-right:4px solid #000}
+.cert table{width:100%;border-collapse:collapse;font-size:12px}
+.cert table th{border:1.2px solid #000;background:#f2f2f2;padding:7px 6px;font-weight:800;text-align:center;font-size:11.5px}
+.cert table td{border:1.2px solid #000;padding:7px 6px;text-align:center;font-weight:600}
+.cert table td.name{text-align:right;padding-right:12px}
+.cert .marks-box{border:1.5px solid #000;border-radius:6px;padding:11px 14px;font-weight:700;min-height:52px}
+.cert .date-line{text-align:left;font-weight:800;margin:18px 0 26px;font-size:13px}
+.cert .sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;text-align:center;font-weight:800;font-size:12.5px;line-height:2}
+.cert .sign .role{font-size:13px;font-weight:800;text-decoration:underline;margin-bottom:30px}
+.cert .sign .nm{font-size:12px;font-weight:700;color:#222}
+.cert .foot-note{margin-top:22px;font-size:10px;color:#555;text-align:center;border-top:1px dashed #999;padding-top:8px}
+
+/* ================= الطباعة ================= */
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  #printArea .cert{box-shadow:none;width:100%;padding:12mm 13mm}
+  @page{size:A4;margin:0}
+}
+
+/* ================= الاستجابة ================= */
+@media (max-width:1100px){
+  .form-grid{grid-template-columns:repeat(2,1fr)}
+  .form-grid .span-3{grid-column:span 2}
+  .form-section-title{grid-column:span 2}
+}
+@media (max-width:900px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:10px 12px;gap:6px}
+  .brand{display:none}
+  .sidebar-foot{display:none}
+  .nav-item{white-space:nowrap;padding:9px 14px;font-size:13.5px}
+  .page{padding:16px}
+  .topbar{padding:12px 16px}
+  .topbar h2{font-size:16px}
+  .user-meta{display:none}
+}
+@media (max-width:640px){
+  .form-grid{grid-template-columns:1fr}
+  .form-grid .span-2,.form-grid .span-3,.form-section-title{grid-column:span 1}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:14px;gap:11px}
+  .stat-icon{width:42px;height:42px}
+  .stat-val{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ شاشة تسجيل الدخول ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-emblem">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>
+      </svg>
+    </div>
+    <h1>نظام إدارة الملكيات</h1>
+    <p class="sub">مجلس مدينة حلب — شؤون الأملاك</p>
+
+    <div class="login-error" id="loginError"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="lgUser">اسم المستخدم</label>
+        <input class="input" id="lgUser" type="text" placeholder="أدخل اسم المستخدم" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="lgPass">كلمة المرور</label>
+        <input class="input" id="lgPass" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:6px">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+        تسجيل الدخول
+      </button>
+    </form>
+
+    <div class="login-hint">
+      <b>حسابات تجريبية:</b><br>
+      مدير: <b>admin</b> / <b>admin123</b> &nbsp;•&nbsp; موظف: <b>emp</b> / <b>emp123</b>
+    </div>
+  </div>
+</div>
+
+<!-- ============ التطبيق ============ -->
+<div class="app hidden" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-emblem">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <b>إدارة الملكيات</b>
+        <span>مجلس مدينة حلب</span>
+      </div>
+    </div>
+
+    <button class="nav-item" data-page="dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      الرئيسية
+    </button>
+    <button class="nav-item" data-page="entry">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
+      إدخال البيانات
+    </button>
+    <button class="nav-item" data-page="cert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M15 2v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+      بيان ملكية
+    </button>
+    <button class="nav-item" data-page="users">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      إدارة المستخدمين
+    </button>
+    <button class="nav-item" data-page="logs">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      سجل العمليات
+    </button>
+
+    <div class="sidebar-foot">
+      نظام إدارة الملكيات<br>الإصدار 1.0
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="pageTitle">الرئيسية</h2>
+        <div class="crumb" id="pageCrumb">لوحة التحكم</div>
+      </div>
+      <div class="user-chip">
+        <div class="user-meta" style="text-align:left">
+          <b id="uName">—</b>
+          <span id="uRole">—</span>
+        </div>
+        <div class="avatar" id="uAvatar">—</div>
+        <button class="icon-btn" data-action="logout" title="تسجيل الخروج">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+
+<!-- ============ الحاويات المساعدة ============ -->
+<div id="modalRoot"></div>
+<div id="printArea"></div>
+<div id="toasts"></div>
+
+<script>
+/* ==================================================================
+   1) التخزين والبيانات
+   ================================================================== */
+const K = { users:'pm_users', owners:'pm_owners', logs:'pm_logs', session:'pm_session' };
+
+const getStore = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowISO = () => new Date().toISOString();
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ROLE_LABEL = { admin:'مدير النظام', employee:'موظف', viewer:'مشاهد' };
+
+/* ---------- تهيئة البيانات الأولية ---------- */
+function seed(){
+  if(!getStore(K.users)){
+    setStore(K.users, [
+      { id: uid(), name:'المدير العام', username:'admin', password:'admin123', role:'admin', active:true, createdAt: nowISO() },
+      { id: uid(), name:'موظف شؤون الأملاك', username:'emp', password:'emp123', role:'employee', active:true, createdAt: nowISO() }
+    ]);
+  }
+  if(!getStore(K.owners)){
+    const d = (y,m,day)=> `${day}/${m}/${y}`;
+    setStore(K.owners, [
+      { id: uid(), nationalId:'01010012345', verifyNo:'V-1001', buildingNo:'1', houseNo:'1', entrance:'0',
+        name:'أحمد', father:'محمد', family:'الخالدي', mother:'فاطمة', share:'2400',
+        project:'الخالدية', zone:'بلليرمون', contractNo:'', contractDate:'', marks:'',
+        notes:'ان المسكن الشعبي المذكور أعلاه لم يسجل حتى الآن في الصحائف العقارية لحين إنهاء عملية الإفراز في المنطقة .',
+        installments:'', createdAt: nowISO(), createdBy:'admin' },
+
+      { id: uid(), nationalId:'01010012346', verifyNo:'V-1002', buildingNo:'1', houseNo:'1', entrance:'0',
+        name:'سليم', father:'أحمد', family:'الخالدي', mother:'خديجة', share:'600 سهم\n1800 سهم',
+        project:'الخالدية', zone:'بلليرمون', contractNo:'228', contractDate:d(2001,7,7), marks:'',
+        notes:'', installments:'', createdAt: nowISO(), createdBy:'admin' },
+
+      { id: uid(), nationalId:'01010012347', verifyNo:'V-1003', buildingNo:'1', houseNo:'1', entrance:'0',
+        name:'ليلى', father:'محمود', family:'الحلبي', mother:'سميرة', share:'2400',
+        project:'الخالدية', zone:'بلليرمون', contractNo:'73', contractDate:d(2022,4,19), marks:'',
+        notes:'', installments:'', createdAt: nowISO(), createdBy:'admin' },
+
+      { id: uid(), nationalId:'01010022345', verifyNo:'V-2001', buildingNo:'2', houseNo:'3', entrance:'1',
+        name:'سامر', father:'إبراهيم', family:'القاضي', mother:'نجاح', share:'1800',
+        project:'الشهباء', zone:'الحمدانية', contractNo:'145', contractDate:d(2019,9,12), marks:'',
+        notes:'', installments:'قسطان شهريان', createdAt: nowISO(), createdBy:'admin' }
+    ]);
+  }
+  if(!getStore(K.logs)) setStore(K.logs, []);
+}
+
+/* ---------- سجل العمليات ---------- */
+function addLog(action, details, target){
+  const logs = getStore(K.logs, []);
+  logs.unshift({
+    id: uid(), at: nowISO(),
+    user: state.user ? state.user.name : 'غير معروف',
+    username: state.user ? state.user.username : '—',
+    action, details: details || '', target: target || ''
+  });
+  setStore(K.logs, logs.slice(0, 500));
+}
+
+/* ==================================================================
+   2) الحالة العامة
+   ================================================================== */
+const state = { user: null, page: 'dashboard', editingId: null, lastCertHtml: '', searchQuery: '' };
+
+/* ==================================================================
+   3) أدوات مساعدة (تنبيهات، مودال)
+   ================================================================== */
+function toast(msg, type='success'){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type === 'success' ? '' : type);
+  const icons = {
+    success:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f5132" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    error:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    warn:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c9a227" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>',
+    info:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1c6ea4" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>'
+  };
+  t.innerHTML = icons[type] + '<span>' + esc(msg) + '</span>';
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-20px)'; t.style.transition = '.3s'; setTimeout(()=>t.remove(), 320); }, 3200);
+}
+
+function openModal({ title, body, footer, width }){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal" style="${width ? 'max-width:'+width+'px' : ''}">
+        <div class="modal-head">
+          <h3>${esc(title)}</h3>
+          <button class="icon-btn" id="modalClose">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">${body}</div>
+        ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      </div>
+    </div>`;
+  document.getElementById('modalClose').onclick = closeModal;
+  document.getElementById('modalOverlay').addEventListener('mousedown', e => { if(e.target.id === 'modalOverlay') closeModal(); });
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML = ''; }
+
+function confirmDialog(title, message, onConfirm, danger){
+  openModal({
+    title,
+    body: `<p style="font-size:14.5px;color:#41564c;line-height:1.9">${esc(message)}</p>`,
+    footer: `<button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cfmYes">تأكيد</button>
+             <button class="btn btn-outline" id="cfmNo">إلغاء</button>`,
+    width: 460
+  });
+  document.getElementById('cfmNo').onclick = closeModal;
+  document.getElementById('cfmYes').onclick = () => { closeModal(); onConfirm(); };
+}
+
+/* ==================================================================
+   4) التوجيه والعرض العام
+   ================================================================== */
+const PAGE_META = {
+  dashboard: { title:'الرئيسية', crumb:'لوحة التحكم' },
+  entry:     { title:'إدخال البيانات', crumb:'إدخال وتعديل بيانات المالكين' },
+  cert:      { title:'بيان ملكية', crumb:'البحث وإصدار وثيقة بيان الملكية' },
+  users:     { title:'إدارة المستخدمين', crumb:'التحكم بحسابات النظام' },
+  logs:      { title:'سجل العمليات', crumb:'تتبّع جميع العمليات في النظام' }
+};
+
+function render(){
+  const login = document.getElementById('loginScreen');
+  const app = document.getElementById('app');
+  if(state.user){
+    login.classList.add('hidden');
+    app.classList.remove('hidden');
+    renderShell();
+    renderPage();
+  } else {
+    login.classList.remove('hidden');
+    app.classList.add('hidden');
+  }
+}
+
+function renderShell(){
+  document.getElementById('uName').textContent = state.user.name;
+  document.getElementById('uRole').textContent = ROLE_LABEL[state.user.role] || state.user.role;
+  document.getElementById('uAvatar').textContent = (state.user.name || '؟').trim().charAt(0);
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === state.page);
+  });
+  const meta = PAGE_META[state.page] || PAGE_META.dashboard;
+  document.getElementById('pageTitle').textContent = meta.title;
+  document.getElementById('pageCrumb').textContent = meta.crumb;
+}
+
+function renderPage(){
+  const fn = PAGES[state.page] || PAGES.dashboard;
+  const el = document.getElementById('page');
+  el.innerHTML = fn();
+  if(BIND[state.page]) BIND[state.page]();
+}
+
+/* ==================================================================
+   5) الصفحات
+   ================================================================== */
+
+/* ---------------- لوحة التحكم ---------------- */
+function renderDashboard(){
+  const owners = getStore(K.owners, []);
+  const logs   = getStore(K.logs, []);
+  const users  = getStore(K.users, []).filter(u => u.active);
+
+  const units = new Set(owners.map(o => `${o.buildingNo}|${o.houseNo}|${o.entrance||'0'}`)).size;
+  const certs = logs.filter(l => l.action === 'إصدار بيان ملكية').length;
+  const recent = logs.slice(0, 7);
+
+  return `
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-icon green">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <div><div class="stat-val">${owners.length}</div><div class="stat-lbl">إجمالي المالكين</div></div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon gold">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+        </div>
+        <div><div class="stat-val">${units}</div><div class="stat-lbl">الوحدات العقارية</div></div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon blue">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M15 2v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        </div>
+        <div><div class="stat-val">${certs}</div><div class="stat-lbl">بيانات ملكية صادرة</div></div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon red">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        </div>
+        <div><div class="stat-val">${users.length}</div><div class="stat-lbl">المستخدمون النشطون</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-head">
+        <div><h3>إجراءات سريعة</h3><div class="desc">اختر المهمة التي تريد القيام بها</div></div>
+      </div>
+      <div class="card-pad">
+        <div class="quick">
+          <button class="quick-btn" data-goto="entry">
+            <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+            <div><b>إدخال بيانات مالك</b><span>إضافة سجل ملكية جديد</span></div>
+          </button>
+          <button class="quick-btn" data-goto="cert">
+            <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M15 2v5h5"/></svg></div>
+            <div><b>إصدار بيان ملكية</b><span>البحث وطباعة الوثيقة</span></div>
+          </button>
+          <button class="quick-btn" data-goto="logs">
+            <div class="qi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+            <div><b>سجل العمليات</b><span>تتبّع النشاطات</span></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h3>آخر العمليات</h3><div class="desc">أحدث النشاطات المسجّلة في النظام</div></div>
+      </div>
+      <div class="table-wrap">
+        ${recent.length ? `
+        <table>
+          <thead><tr><th>العملية</th><th>التفاصيل</th><th>المستخدم</th><th>التاريخ</th></tr></thead>
+          <tbody>
+            ${recent.map(l => `
+              <tr>
+                <td>${actionBadge(l.action)}</td>
+                <td style="color:#41564c">${esc(l.details)}</td>
+                <td>${esc(l.user)}</td>
+                <td style="color:var(--muted);white-space:nowrap">${fmtDate(l.at)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : `<div class="empty"><b>لا توجد عمليات مسجّلة</b><span>ستظهر هنا جميع الإجراءات التي تتم في النظام</span></div>`}
+      </div>
+    </div>`;
+}
+
+function actionBadge(a){
+  const map = {
+    'تسجيل دخول':'badge-blue','تسجيل خروج':'badge-gray',
+    'إضافة مالك':'badge-green','تعديل مالك':'badge-gold','حذف مالك':'badge-red',
+    'إصدار بيان ملكية':'badge-blue',
+    'إضافة مستخدم':'badge-green','تعديل مستخدم':'badge-gold','حذف مستخدم':'badge-red'
+  };
+  return `<span class="badge ${map[a] || 'badge-gray'}">${esc(a)}</span>`;
+}
+
+function fmtDate(iso){
+  try{
+    const d = new Date(iso);
+    const p = n => String(n).padStart(2,'0');
+    return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} — ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }catch(e){ return '—'; }
+}
+
+/* ---------------- إدخال البيانات ---------------- */
+const FIELD_DEFS = [
+  { k:'nationalId',   l:'رقم الهوية',        ph:'مثال: 01010012345' },
+  { k:'verifyNo',     l:'رقم التحقق',        ph:'مثال: V-1001' },
+  { k:'buildingNo',   l:'رقم البناء',        ph:'مثال: 1', req:true },
+  { k:'houseNo',      l:'رقم المسكن',        ph:'مثال: 1', req:true },
+  { k:'entrance',     l:'المدخل',            ph:'مثال: 0' },
+  { k:'name',         l:'الاسم',             ph:'الاسم الأول', req:true },
+  { k:'father',       l:'الأب',              ph:'اسم الأب' },
+  { k:'family',       l:'النسبة (الكنية)',   ph:'اسم العائلة' },
+  { k:'mother',       l:'الأم',              ph:'اسم الأم' },
+  { k:'share',        l:'الحصة السهمية',     ph:'مثال: 2400' },
+  { k:'project',      l:'المشروع',           ph:'مثال: الخالدية' },
+  { k:'zone',         l:'المنطقة العقارية',  ph:'مثال: بلليرمون' },
+  { k:'contractNo',   l:'رقم العقد',         ph:'مثال: 228' },
+  { k:'contractDate', l:'تاريخ العقد',       ph:'مثال: 7/7/2001' },
+  { k:'marks',        l:'الإشارات على المسكن', ph:'اتركه فارغاً إن لم توجد إشارات' },
+  { k:'installments', l:'الأقساط',           ph:'مثال: قسطان شهريان' }
+];
+
+function renderEntry(){
+  const owners = getStore(K.owners, []);
+  const editing = state.editingId ? owners.find(o => o.id === state.editingId) : null;
+
+  const inputs = FIELD_DEFS.map(f => `
+    <div class="field">
+      <label class="${f.req ? 'required' : ''}">${f.l}</label>
+      <input class="input" data-f="${f.k}" placeholder="${f.ph}" value="${esc(editing ? editing[f.k] : '')}">
+    </div>`).join('');
+
+  return `
+    <div class="scan-bar">
+      <div class="scan-ic">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/>
+        </svg>
+      </div>
+      <div class="scan-txt">
+        <b>مسح الباركود</b>
+        <span>وجّه الماسح نحو الرمز — سيتم تعبئة الحقول تلقائياً</span>
+      </div>
+      <input class="scan-input" id="scanInput" placeholder="امسح الباركود هنا… أو الصق الرمز ثم اضغط Enter" autocomplete="off">
+      <button class="btn btn-gold btn-sm" id="fillDemo">تعبئة تجريبية</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>${editing ? 'تعديل بيانات مالك' : 'بيانات المالك الجديد'}</h3>
+          <div class="desc">الحقول المعلّمة بـ * إلزامية</div>
+        </div>
+        ${editing ? '<span class="badge badge-gold">وضع التعديل</span>' : ''}
+      </div>
+      <div class="card-pad">
+        <form id="ownerForm">
+          <div class="form-grid">
+            <div class="form-section-title">معلومات الهوية والعقار</div>
+            ${inputs}
+            <div class="field span-3">
+              <label>ملاحظات</label>
+              <textarea class="input" data-f="notes" placeholder="أي ملاحظات إضافية…">${esc(editing ? editing.notes : '')}</textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+              ${editing ? 'حفظ التعديلات' : 'حفظ البيانات'}
+            </button>
+            <button type="button" class="btn btn-outline" id="resetForm">تفريغ الحقول</button>
+            ${editing ? '<button type="button" class="btn btn-danger" id="cancelEdit">إلغاء التعديل</button>' : ''}
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-head">
+        <div><h3>السجلات المدخلة</h3><div class="desc">إجمالي ${owners.length} سجل</div></div>
+        <input class="input" id="recSearch" placeholder="بحث سريع…" style="max-width:250px">
+      </div>
+      <div class="table-wrap" id="recTableWrap">${renderRecordsTable(owners)}</div>
+    </div>`;
+}
+
+function renderRecordsTable(list){
+  if(!list.length){
+    return `<div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      <b>لا توجد سجلات بعد</b><span>ابدأ بإدخال بيانات أول مالك</span></div>`;
+  }
+  return `<table>
+    <thead><tr>
+      <th>الاسم</th><th>النسبة</th><th>الأب</th><th>رقم البناء</th><th>المسكن</th>
+      <th>المدخل</th><th>المنطقة</th><th>الحصة</th><th>رقم العقد</th><th>إجراءات</th>
+    </tr></thead>
+    <tbody>
+      ${list.map(o => `
+        <tr>
+          <td><b>${esc(o.name)}</b></td>
+          <td>${esc(o.family || '—')}</td>
+          <td>${esc(o.father || '—')}</td>
+          <td>${esc(o.buildingNo)}</td>
+          <td>${esc(o.houseNo)}</td>
+          <td>${esc(o.entrance || '0')}</td>
+          <td>${esc(o.zone || '—')}</td>
+          <td>${esc((o.share || '—').replace(/\n/g,' / '))}</td>
+          <td>${esc(o.contractNo || '—')}</td>
+          <td>
+            <div class="td-actions">
+              <button class="btn btn-ghost btn-sm" data-edit="${o.id}">تعديل</button>
+              <button class="btn btn-danger btn-sm" data-del="${o.id}">حذف</button>
+            </div>
+          </td>
+        </tr>`).join('')}
+    </tbody></table>`;
+}
+
+/* ---------------- بيان ملكية ---------------- */
+function renderCert(){
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div><h3>البحث عن ملكية</h3><div class="desc">أدخل معايير البحث (يمكن استخدام حقل واحد أو أكثر)</div></div>
+      </div>
+      <div class="card-pad">
+        <form id="searchForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>رقم البناء</label>
+              <input class="input" data-q="buildingNo" placeholder="مثال: 1">
+            </div>
+            <div class="field">
+              <label>رقم المسكن</label>
+              <input class="input" data-q="houseNo" placeholder="مثال: 1">
+            </div>
+            <div class="field">
+              <label>المدخل</label>
+              <input class="input" data-q="entrance" placeholder="مثال: 0">
+            </div>
+            <div class="field">
+              <label>الاسم</label>
+              <input class="input" data-q="name" placeholder="الاسم الأول">
+            </div>
+            <div class="field">
+              <label>الأب</label>
+              <input class="input" data-q="father" placeholder="اسم الأب">
+            </div>
+            <div class="field">
+              <label>الجهة الطالبة</label>
+              <input class="input" data-q="requester" value="بناءً على الطلب">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              بحث
+            </button>
+            <button type="button" class="btn btn-outline" id="clearSearch">تفريغ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="searchResults" style="margin-top:20px"></div>`;
+}
+
+function doSearch(){
+  const q = {};
+  document.querySelectorAll('[data-q]').forEach(el => q[el.dataset.q] = el.value.trim());
+
+  const owners = getStore(K.owners, []);
+  const found = owners.filter(o => {
+    if(q.buildingNo && String(o.buildingNo || '').trim() !== q.buildingNo) return false;
+    if(q.houseNo    && String(o.houseNo    || '').trim() !== q.houseNo)    return false;
+    if(q.entrance   && String(o.entrance || '0').trim() !== q.entrance)    return false;
+    if(q.name       && !String(o.name || '').includes(q.name))             return false;
+    if(q.father     && !String(o.father || '').includes(q.father))         return false;
+    return true;
+  });
+
+  const wrap = document.getElementById('searchResults');
+
+  if(!found.length){
+    wrap.innerHTML = `<div class="card"><div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <b>لا توجد نتائج مطابقة</b><span>جرّب تعديل معايير البحث</span></div></div>`;
+    return;
+  }
+
+  const groups = groupUnits(found);
+
+  wrap.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h3>نتائج البحث</h3><div class="desc">تم العثور على ${groups.length} وحدة عقارية — ${found.length} مالك</div></div>
+      </div>
+      <div class="card-pad">
+        ${groups.map((g, i) => `
+          <div class="result-card">
+            <div class="result-unit">
+              <div class="result-badge"><b>${esc(g.unit.buildingNo)}</b><span>بناء</span></div>
+              <div class="result-info">
+                <b>المسكن ${esc(g.unit.houseNo)} — مدخل ${esc(g.unit.entrance || '0')}</b>
+                <span>المنطقة العقارية: ${esc(g.unit.zone || '—')} &nbsp;•&nbsp; المشروع: ${esc(g.unit.project || '—')} &nbsp;•&nbsp; ${g.items.length} مالك</span>
+              </div>
+            </div>
+            <button class="btn btn-primary" data-cert="${i}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              إصدار بيان الملكية
+            </button>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  wrap.querySelectorAll('[data-cert]').forEach(btn => {
+    btn.onclick = () => {
+      const g = groups[+btn.dataset.cert];
+      showCertificate(g, q.requester || 'بناءً على الطلب');
+    };
+  });
+}
+
+function groupUnits(records){
+  const map = new Map();
+  records.forEach(r => {
+    const key = `${r.buildingNo}|${r.houseNo}|${r.entrance || '0'}`;
+    if(!map.has(key)) map.set(key, []);
+    map.get(key).push(r);
+  });
+  return [...map.values()].map(items => ({
+    items,
+    unit: {
+      buildingNo: items[0].buildingNo,
+      houseNo: items[0].houseNo,
+      entrance: items[0].entrance || '0',
+      zone: items[0].zone || '',
+      project: items[0].project || ''
+    }
+  }));
+}
+
+/* ---------- بناء وثيقة بيان الملكية ---------- */
+function buildCertificateHTML(group, requester){
+  const u = group.unit;
+  const items = group.items;
+
+  const today = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const dstr = `${p(today.getDate())} / ${p(today.getMonth()+1)} / ${today.getFullYear()}`;
+
+  const marksArr = items.map(x => (x.marks || '').trim()).filter(Boolean);
+  const marksText = marksArr.length ? marksArr.join(' ؛ ') : 'لا يوجد إشارات على المسكن المذكور';
+
+  const notesText = items.map(x => (x.notes || '').trim()).filter(Boolean)[0] || '—';
+
+  const rows = items.map(x => `
+    <tr>
+      <td class="name">${esc(x.name || '—')}</td>
+      <td>${esc(x.family || '—')}</td>
+      <td>${esc(x.father || '—')}</td>
+      <td>${esc(x.mother || '—')}</td>
+      <td>${esc(x.share || '—').replace(/\n/g,'<br>')}</td>
+      <td>${esc(x.contractNo || '—')}</td>
+      <td>${esc(x.contractDate || '—')}</td>
+    </tr>`).join('');
+
+  return `
+  <div class="cert">
+    <div class="cert-head">
+      <div class="side">
+        الجمهورية العربية السورية<br>
+        وزارة الإدارة المحلية والبيئة<br>
+        مجلس مدينة حلب
+      </div>
+      <div class="cert-logo">
+        الجمهورية<br>العربية<br>السورية
+      </div>
+      <div class="side en">
+        Syrian Arab Republic<br>
+        Ministry of Local Administration<br>and Environment<br>
+        Aleppo City Council
+      </div>
+    </div>
+
+    <div class="cert-title">بيـــــــــــــان ملكية</div>
+
+    <div class="cert-meta">
+      <div class="cell">رقم البناء: <b>${esc(u.buildingNo)}</b></div>
+      <div class="cell">المسكن: <b>${esc(u.houseNo)}</b> &nbsp; مدخل / <b>${esc(u.entrance)}</b></div>
+      <div class="cell">المنطقة العقارية: <b>${esc(u.zone || '—')}</b></div>
+      <div class="cell">المشروع: <b>${esc(u.project || '—')}</b></div>
+      <div class="cell" style="grid-column:span 2">الجهة الطالبة: <b>${esc(requester || 'بناءً على الطلب')}</b></div>
+    </div>
+
+    <div class="cert-row">
+      <div class="cert-box">
+        <div class="lbl">ملاحظات:</div>
+        ${esc(notesText)}
+      </div>
+      <div class="cert-box">
+        <div class="lbl">عدد المالكين:</div>
+        <b>${items.length}</b> مالك مسجّل على هذه الوحدة العقارية
+      </div>
+    </div>
+
+    <h4>أسماء المالكين</h4>
+    <table>
+      <thead>
+        <tr>
+          <th>الاسم</th><th>الكنية</th><th>الأب</th><th>الأم</th>
+          <th>الحصة</th><th>رقم عقد التنازل</th><th>تاريخ العقد</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <h4>الإشارات</h4>
+    <div class="marks-box">${esc(marksText)}</div>
+
+    <div class="date-line">حلب في : &nbsp;&nbsp; / &nbsp;&nbsp; / &nbsp;&nbsp; هـ &nbsp;—&nbsp; الموافق : ${dstr} م</div>
+
+    <div class="sign">
+      <div>
+        <div class="role">رئيس مجلس مدينة حلب</div>
+        <div class="nm">المهندس ..............................</div>
+      </div>
+      <div>
+        <div class="role">بالتفويض مدير شؤون الأملاك</div>
+        <div class="nm">أ. ..............................</div>
+      </div>
+    </div>
+
+    <div class="foot-note">هذه الوثيقة صادرة عن نظام إدارة الملكيات — مجلس مدينة حلب — ولا تُعتبر سنداً قانونياً إلا بعد التصديق الرسمي</div>
+  </div>`;
+}
+
+function showCertificate(group, requester){
+  const html = buildCertificateHTML(group, requester);
+  state.lastCertHtml = html;
+
+  addLog('إصدار بيان ملكية',
+    `بناء ${group.unit.buildingNo} — مسكن ${group.unit.houseNo} — مدخل ${group.unit.entrance} (${group.items.length} مالك)`,
+    `B${group.unit.buildingNo}/H${group.unit.houseNo}`);
+
+  openModal({
+    title: 'معاينة وثيقة بيان الملكية',
+    body: `<div style="max-height:70vh;overflow:auto;background:#f0f3f2;padding:16px;border-radius:12px">${html}</div>`,
+    footer: `
+      <button class="btn btn-primary" id="printCertBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        طباعة الوثيقة
+      </button>
+      <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>`,
+    width: 900
+  });
+
+  document.getElementById('printCertBtn').onclick = () => {
+    document.getElementById('printArea').innerHTML = state.lastCertHtml;
+    window.print();
+  };
+}
+
+/* ---------------- إدارة المستخدمين ---------------- */
+function renderUsers(){
+  const users = getStore(K.users, []);
+  const isAdmin = state.user.role === 'admin';
+
+  return `
+    ${isAdmin ? `
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-head">
+        <div><h3>إضافة مستخدم جديد</h3><div class="desc">سيتمكن المستخدم من الدخول إلى النظام حسب صلاحيته</div></div>
+      </div>
+      <div class="card-pad">
+        <form id="userForm">
+          <div class="form-grid">
+            <div class="field"><label class="required">الاسم الكامل</label><input class="input" id="nuName" placeholder="مثال: محمد الأحمد" required></div>
+            <div class="field"><label class="required">اسم المستخدم</label><input class="input" id="nuUser" placeholder="مثال: mohammad" required></div>
+            <div class="field"><label class="required">كلمة المرور</label><input class="input" id="nuPass" type="text" placeholder="كلمة المرور" required></div>
+            <div class="field"><label>الصلاحية</label>
+              <select class="input" id="nuRole">
+                <option value="employee">موظف</option>
+                <option value="admin">مدير النظام</option>
+                <option value="viewer">مشاهد</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">إضافة المستخدم</button>
+          </div>
+        </form>
+      </div>
+    </div>` : `<div class="card" style="margin-bottom:20px"><div class="empty"><b>غير مصرّح</b><span>إدارة المستخدمين متاحة لمدير النظام فقط</span></div></div>`}
+
+    <div class="card">
+      <div class="card-head">
+        <div><h3>المستخدمون</h3><div class="desc">إجمالي ${users.length} مستخدم</div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th>تاريخ الإنشاء</th>${isAdmin ? '<th>إجراءات</th>' : ''}</tr></thead>
+          <tbody>
+            ${users.map(u => `
+              <tr>
+                <td><b>${esc(u.name)}</b> ${u.id === state.user.id ? '<span class="badge badge-green">أنت</span>' : ''}</td>
+                <td style="color:var(--muted)">${esc(u.username)}</td>
+                <td><span class="badge ${u.role === 'admin' ? 'badge-gold' : u.role === 'employee' ? 'badge-blue' : 'badge-gray'}">${ROLE_LABEL[u.role] || u.role}</span></td>
+                <td><span class="badge ${u.active ? 'badge-green' : 'badge-red'}">${u.active ? 'نشط' : 'موقوف'}</span></td>
+                <td style="color:var(--muted);white-space:nowrap">${fmtDate(u.createdAt)}</td>
+                ${isAdmin ? `<td><div class="td-actions">
+                  <button class="btn btn-ghost btn-sm" data-toggle-user="${u.id}">${u.active ? 'إيقاف' : 'تنشيط'}</button>
+                  <button class="btn btn-danger btn-sm" data-del-user="${u.id}">حذف</button>
+                </div></td>` : ''}
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ---------------- سجل العمليات ---------------- */
+function renderLogs(){
+  const logs = getStore(K.logs, []);
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div><h3>سجل العمليات</h3><div class="desc">إجمالي ${logs.length} عملية مسجّلة</div></div>
+        <input class="input" id="logSearch" placeholder="بحث في السجل…" style="max-width:260px">
+      </div>
+      <div class="table-wrap" id="logTableWrap">${renderLogsTable(logs)}</div>
+    </div>`;
+}
+
+function renderLogsTable(list){
+  if(!list.length){
+    return `<div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <b>لا توجد عمليات</b><span>سيظهر هنا كل نشاط يجري في النظام</span></div>`;
+  }
+  return `<table>
+    <thead><tr><th>العملية</th><th>التفاصيل</th><th>المستخدم</th><th>التاريخ والوقت</th></tr></thead>
+    <tbody>
+      ${list.map(l => `
+        <tr>
+          <td>${actionBadge(l.action)}</td>
+          <td style="color:#41564c">${esc(l.details)}</td>
+          <td>${esc(l.user)} <span style="color:var(--muted);font-size:12px">(${esc(l.username || '—')})</span></td>
+          <td style="color:var(--muted);white-space:nowrap">${fmtDate(l.at)}</td>
+        </tr>`).join('')}
+    </tbody></table>`;
+}
+
+/* ==================================================================
+   6) ربط الأحداث لكل صفحة
+   ================================================================== */
+const PAGES = {
+  dashboard: renderDashboard,
+  entry: renderEntry,
+  cert: renderCert,
+  users: renderUsers,
+  logs: renderLogs
+};
+
+const BIND = {
+  dashboard(){
+    document.querySelectorAll('[data-goto]').forEach(b => {
+      b.onclick = () => { state.page = b.dataset.goto; render(); };
+    });
+  },
+
+  entry(){
+    const form = document.getElementById('ownerForm');
+    const scanInput = document.getElementById('scanInput');
+
+    // ---- الماسح الضوئي ----
+    scanInput.focus();
+    scanInput.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        const raw = scanInput.value.trim();
+        if(!raw) return;
+        const parsed = parseBarcode(raw);
+        if(parsed){
+          Object.entries(parsed).forEach(([k, v]) => {
+            const el = form.querySelector(`[data-f="${k}"]`);
+            if(el) el.value = v;
+          });
+          toast('تمت تعبئة البيانات من الباركود', 'success');
+        } else {
+          toast('لم يتم التعرّف على صيغة الباركود', 'warn');
+        }
+        scanInput.value = '';
+      }
+    });
+
+    // ---- تعبئة تجريبية ----
+    document.getElementById('fillDemo').onclick = () => {
+      const demo = {
+        nationalId:'01010098765', verifyNo:'V-3344', buildingNo:'1', houseNo:'1', entrance:'0',
+        name:'رنا', father:'عبد الله', family:'العلي', mother:'هند', share:'1200',
+        project:'الخالدية', zone:'بلليرمون', contractNo:'310', contractDate:'12/3/2015',
+        marks:'', installments:''
+      };
+      Object.entries(demo).forEach(([k, v]) => {
+        const el = form.querySelector(`[data-f="${k}"]`);
+        if(el) el.value = v;
+      });
+      form.querySelector('[data-f="notes"]').value = '';
+      toast('تمت تعبئة النموذج ببيانات تجريبية', 'info');
+    };
+
+    // ---- حفظ ----
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = {};
+      let ok = true;
+      form.querySelectorAll('[data-f]').forEach(el => {
+        data[el.dataset.f] = el.value.trim();
+      });
+
+      ['buildingNo','houseNo','name'].forEach(f => {
+        if(!data[f]){ ok = false; toast('الحقل الإلزامي فارغ: ' + FIELD_DEFS.find(x=>x.k===f).l, 'error'); }
+      });
+      if(!ok) return;
+
+      const owners = getStore(K.owners, []);
+
+      if(state.editingId){
+        const idx = owners.findIndex(o => o.id === state.editingId);
+        if(idx > -1){
+          owners[idx] = { ...owners[idx], ...data, updatedAt: nowISO(), updatedBy: state.user.username };
+          setStore(K.owners, owners);
+          addLog('تعديل مالك', `${data.name} ${data.family || ''} — بناء ${data.buildingNo} مسكن ${data.houseNo}`, state.editingId);
+          toast('تم حفظ التعديلات بنجاح');
+        }
+        state.editingId = null;
+      } else {
+        owners.push({ id: uid(), ...data, createdAt: nowISO(), createdBy: state.user.username });
+        setStore(K.owners, owners);
+        addLog('إضافة مالك', `${data.name} ${data.family || ''} — بناء ${data.buildingNo} مسكن ${data.houseNo}`, '');
+        toast('تم حفظ بيانات المالك بنجاح');
+      }
+      renderPage();
+    });
+
+    // ---- تفريغ ----
+    document.getElementById('resetForm').onclick = () => {
+      form.querySelectorAll('[data-f]').forEach(el => el.value = '');
+      state.editingId = null;
+      renderPage();
+    };
+
+    const cancelEdit = document.getElementById('cancelEdit');
+    if(cancelEdit) cancelEdit.onclick = () => { state.editingId = null; renderPage(); };
+
+    // ---- تعديل / حذف من الجدول ----
+    document.querySelectorAll('[data-edit]').forEach(b => {
+      b.onclick = () => { state.editingId = b.dataset.edit; renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
+    });
+    document.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = () => {
+        const owners = getStore(K.owners, []);
+        const rec = owners.find(o => o.id === b.dataset.del);
+        confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟ لا يمكن التراجع عن هذا الإجراء.`, () => {
+          const list = getStore(K.owners, []).filter(o => o.id !== b.dataset.del);
+          setStore(K.owners, list);
+          addLog('حذف مالك', `${rec.name} ${rec.family || ''} — بناء ${rec.buildingNo} مسكن ${rec.houseNo}`, rec.id);
+          toast('تم حذف السجل', 'success');
+          renderPage();
+        }, true);
+      };
+    });
+
+    // ---- البحث السريع في السجلات ----
+    const rs = document.getElementById('recSearch');
+    rs.addEventListener('input', () => {
+      const q = rs.value.trim();
+      const owners = getStore(K.owners, []);
+      const filtered = q ? owners.filter(o =>
+        [o.name, o.family, o.father, o.mother, o.buildingNo, o.houseNo, o.zone, o.project, o.contractNo, o.nationalId]
+          .some(v => String(v || '').includes(q))
+      ) : owners;
+      document.getElementById('recTableWrap').innerHTML = renderRecordsTable(filtered);
+      // إعادة ربط أزرار الجدول
+      document.querySelectorAll('[data-edit]').forEach(b => {
+        b.onclick = () => { state.editingId = b.dataset.edit; renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
+      });
+      document.querySelectorAll('[data-del]').forEach(b => {
+        b.onclick = () => {
+          const owners2 = getStore(K.owners, []);
+          const rec = owners2.find(o => o.id === b.dataset.del);
+          confirmDialog('تأكيد الحذف', `هل أنت متأكد من حذف سجل "${rec.name} ${rec.family || ''}"؟`, () => {
+            setStore(K.owners, getStore(K.owners, []).filter(o => o.id !== b.dataset.del));
+            addLog('حذف مالك', `${rec.name} ${rec.family || ''}`, rec.id);
+            toast('تم حذف السجل');
+            renderPage();
+          }, true);
+        };
+      });
+    });
+  },
+
+  cert(){
+    document.getElementById('searchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      doSearch();
+    });
+    document.getElementById('clearSearch').onclick = () => {
+      document.querySelectorAll('[data-q]').forEach(el => { if(el.dataset.q !== 'requester') el.value = ''; });
+      document.getElementById('searchResults').innerHTML = '';
+    };
+  },
+
+  users(){
+    const form = document.getElementById('userForm');
+    if(form){
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('nuName').value.trim();
+        const username = document.getElementById('nuUser').value.trim();
+        const password = document.getElementById('nuPass').value.trim();
+        const role = document.getElementById('nuRole').value;
+
+        if(!name || !username || !password){ toast('يرجى تعبئة جميع الحقول الإلزامية', 'error'); return; }
+
+        const users = getStore(K.users, []);
+        if(users.some(u => u.username === username)){ toast('اسم المستخدم مستخدم مسبقاً', 'error'); return; }
+
+        users.push({ id: uid(), name, username, password, role, active:true, createdAt: nowISO() });
+        setStore(K.users, users);
+        addLog('إضافة مستخدم', `${name} (${username}) — ${ROLE_LABEL[role]}`, username);
+        toast('تمت إضافة المستخدم بنجاح');
+        renderPage();
+      });
+    }
+
+    document.querySelectorAll('[data-toggle-user]').forEach(b => {
+      b.onclick = () => {
+        const users = getStore(K.users, []);
+        const u = users.find(x => x.id === b.dataset.toggleUser);
+        if(u.id === state.user.id){ toast('لا يمكنك إيقاف حسابك الحالي', 'warn'); return; }
+        u.active = !u.active;
+        setStore(K.users, users);
+        addLog('تعديل مستخدم', `${u.name} → ${u.active ? 'تنشيط' : 'إيقاف'}`, u.username);
+        toast(u.active ? 'تم تنشيط المستخدم' : 'تم إيقاف المستخدم');
+        renderPage();
+      };
+    });
+
+    document.querySelectorAll('[data-del-user]').forEach(b => {
+      b.onclick = () => {
+        const users = getStore(K.users, []);
+        const u = users.find(x => x.id === b.dataset.delUser);
+        if(u.id === state.user.id){ toast('لا يمكنك حذف حسابك الحالي', 'error'); return; }
+        confirmDialog('حذف مستخدم', `هل أنت متأكد من حذف المستخدم "${u.name}"؟`, () => {
+          setStore(K.users, users.filter(x => x.id !== u.id));
+          addLog('حذف مستخدم', `${u.name} (${u.username})`, u.username);
+          toast('تم حذف المستخدم');
+          renderPage();
+        }, true);
+      };
+    });
+  },
+
+  logs(){
+    const ls = document.getElementById('logSearch');
+    ls.addEventListener('input', () => {
+      const q = ls.value.trim();
+      const logs = getStore(K.logs, []);
+      const filtered = q ? logs.filter(l =>
+        [l.action, l.details, l.user, l.username].some(v => String(v || '').includes(q))
+      ) : logs;
+      document.getElementById('logTableWrap').innerHTML = renderLogsTable(filtered);
+    });
+  }
+};
+
+/* ==================================================================
+   7) محلّل الباركود
+   ================================================================== */
+const BARCODE_KEYS = [
+  'nationalId','verifyNo','buildingNo','houseNo','entrance','name','father',
+  'family','mother','share','project','zone','contractNo','contractDate',
+  'marks','notes','installments'
+];
+
+function parseBarcode(raw){
+  const text = String(raw).trim();
+  if(!text) return null;
+
+  // 1) JSON
+  if(text.startsWith('{')){
+    try{
+      const obj = JSON.parse(text);
+      if(obj && typeof obj === 'object') return obj;
+    }catch(e){}
+  }
+
+  // 2) key=value ; key=value
+  if(text.includes('=')){
+    const out = {};
+    text.split(/[|;\t\n]/).forEach(part => {
+      const i = part.indexOf('=');
+      if(i > 0){
+        const k = part.slice(0, i).trim();
+        const v = part.slice(i + 1).trim();
+        if(BARCODE_KEYS.includes(k)) out[k] = v;
+      }
+    });
+    if(Object.keys(out).length) return out;
+  }
+
+  // 3) موضعي بفاصل | أو ; أو Tab
+  const parts = text.split(/[|;\t]/).map(s => s.trim());
+  if(parts.length >= 2){
+    const out = {};
+    parts.forEach((p, i) => { if(BARCODE_KEYS[i]) out[BARCODE_KEYS[i]] = p; });
+    return out;
+  }
+
+  return null;
+}
+
+/* ==================================================================
+   8) المصادقة
+   ================================================================== */
+document.getElementById('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const username = document.getElementById('lgUser').value.trim();
+  const password = document.getElementById('lgPass').value;
+  const errBox = document.getElementById('loginError');
+
+  const users = getStore(K.users, []);
+  const user = users.find(u => u.username === username && u.password === password);
+
+  if(!user){
+    errBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+    errBox.style.display = 'block';
+    return;
+  }
+  if(!user.active){
+    errBox.textContent = 'هذا الحساب موقوف — يرجى مراجعة مدير النظام';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  errBox.style.display = 'none';
+  state.user = user;
+  state.page = 'dashboard';
+  setStore(K.session, { id: user.id, at: nowISO() });
+  addLog('تسجيل دخول', `دخول المستخدم ${user.name}`, user.username);
+  render();
+});
+
+document.querySelector('[data-action="logout"]').addEventListener('click', () => {
+  if(state.user) addLog('تسجيل خروج', `خروج المستخدم ${state.user.name}`, state.user.username);
+  state.user = null;
+  state.editingId = null;
+  localStorage.removeItem(K.session);
+  document.getElementById('lgUser').value = '';
+  document.getElementById('lgPass').value = '';
+  render();
+});
+
+/* ==================================================================
+   9) التنقّل الجانبي
+   ================================================================== */
+document.querySelector('.sidebar').addEventListener('click', e => {
+  const btn = e.target.closest('[data-page]');
+  if(!btn) return;
+  state.page = btn.dataset.page;
+  state.editingId = null;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ==================================================================
+   10) الإقلاع
+   ================================================================== */
+function init(){
+  seed();
+  const session = getStore(K.session, null);
+  if(session){
+    const u = getStore(K.users, []).find(x => x.id === session.id && x.active);
+    if(u) state.user = u;
+  }
+  render();
+}
+init();
+
+/* إغلاق المودال بمفتاح ESC */
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('modalOverlay')) closeModal();
+});
+</script>
+</body>
+</html>
