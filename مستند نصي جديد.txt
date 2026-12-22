@@ -1,0 +1,10 @@
+في حال لم يعمل السيرفر/قاعدة البيانات/ عبر امر
+ /npm start/
+
+ يكون بسببقيود الامان لذا افتح 
+ command Prompt 
+ وحاول 
+ او اكتب الامر التالي
+ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+ ثم جرب
+ 

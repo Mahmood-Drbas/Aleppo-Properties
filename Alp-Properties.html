@@ -775,14 +775,166 @@ const FIELD_DEFS = [
   { k:'zone',         l:'المنطقة العقارية',  ph:'مثال: بلليرمون' },
   { k:'contractNo',   l:'رقم العقد',         ph:'مثال: 228' },
   { k:'contractDate', l:'تاريخ العقد',       ph:'مثال: 7/7/2001' },
-  { k:'marks',        l:'الإشارات على المسكن', ph:'اتركه فارغاً إن لم توجد إشارات' },
   { k:'installments', l:'الأقساط',           ph:'مثال: قسطان شهريان' }
 ];
+
+function normalizeOwnerMarks(marks){
+  if(!Array.isArray(marks)) return [];
+  return marks.map(mark => ({
+    type:['حجز','بيع','أخرى'].includes(mark.type) ? mark.type : 'أخرى',
+    details:String(mark.details || ''),
+    date:String(mark.date || ''),
+    reference:String(mark.reference || ''),
+    status:mark.status === 'released' ? 'released' : 'active',
+    releaseType:['ترقين كامل','ترقين جزئي','إلغاء الإشارة'].includes(mark.releaseType)
+      ? mark.releaseType : '',
+    releaseDate:String(mark.releaseDate || ''),
+    releaseReference:String(mark.releaseReference || ''),
+    releaseNotes:String(mark.releaseNotes || '')
+  }));
+}
+
+function renderOwnerMarks(marks){
+  const list = normalizeOwnerMarks(marks);
+  return list.length ? list.map((mark, index) => renderOwnerMark(mark, index)).join('') :
+    `<div class="empty" id="noOwnerMarks"><b>لا توجد إشارات</b><span>اضغط "إضافة إشارة" لإضافة إشارة جديدة</span></div>`;
+}
+
+function renderOwnerMark(mark, index){
+  const released = mark.status === 'released';
+  return `
+    <div class="owner-mark-card" data-owner-mark="${index}" style="border:1px solid #d7e0dc;border-radius:10px;padding:14px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <b>الإشارة ${index + 1}</b>
+        <button type="button" class="btn btn-danger btn-sm" data-remove-mark="${index}">حذف الإشارة</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>نوع الإشارة</label>
+          <select class="input" data-mark-field="type">
+            <option value="حجز" ${mark.type === 'حجز' ? 'selected' : ''}>حجز</option>
+            <option value="بيع" ${mark.type === 'بيع' ? 'selected' : ''}>بيع</option>
+            <option value="أخرى" ${mark.type === 'أخرى' ? 'selected' : ''}>أخرى</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>تفاصيل الإشارة</label>
+          <input class="input" data-mark-field="details" value="${esc(mark.details)}" placeholder="تفاصيل الإشارة">
+        </div>
+        <div class="field">
+          <label>تاريخ الإشارة</label>
+          <input class="input" data-mark-field="date" value="${esc(mark.date)}" placeholder="مثال: 12/3/2026">
+        </div>
+        <div class="field">
+          <label>رقم/مرجع الإشارة</label>
+          <input class="input" data-mark-field="reference" value="${esc(mark.reference)}" placeholder="رقم الكتاب أو المرجع">
+        </div>
+        <div class="field">
+          <label>حالة الإشارة</label>
+          <select class="input" data-mark-field="status">
+            <option value="active" ${!released ? 'selected' : ''}>سارية</option>
+            <option value="released" ${released ? 'selected' : ''}>مترقنة</option>
+          </select>
+        </div>
+      </div>
+      <div data-release-fields="${index}" style="${released ? '' : 'display:none'};margin-top:12px;border-top:1px solid #e4ebe8;padding-top:12px">
+        <div class="form-grid">
+          <div class="field">
+            <label>نوع الترقين</label>
+            <select class="input" data-mark-field="releaseType">
+              <option value="">اختر نوع الترقين</option>
+              <option value="ترقين كامل" ${mark.releaseType === 'ترقين كامل' ? 'selected' : ''}>ترقين كامل</option>
+              <option value="ترقين جزئي" ${mark.releaseType === 'ترقين جزئي' ? 'selected' : ''}>ترقين جزئي</option>
+              <option value="إلغاء الإشارة" ${mark.releaseType === 'إلغاء الإشارة' ? 'selected' : ''}>إلغاء الإشارة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>تاريخ الترقين</label>
+            <input class="input" data-mark-field="releaseDate" value="${esc(mark.releaseDate)}" placeholder="تاريخ الترقين">
+          </div>
+          <div class="field">
+            <label>رقم/مرجع الترقين</label>
+            <input class="input" data-mark-field="releaseReference" value="${esc(mark.releaseReference)}" placeholder="رقم الكتاب أو المرجع">
+          </div>
+          <div class="field span-2">
+            <label>ملاحظات الترقين</label>
+            <textarea class="input" data-mark-field="releaseNotes" placeholder="ملاحظات الترقين">${esc(mark.releaseNotes)}</textarea>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-gold btn-sm" data-release-mark="${index}" style="margin-top:12px">
+        ${released ? 'تعديل بيانات الترقين' : 'ترقين الإشارة'}
+      </button>
+    </div>`;
+}
+
+function collectOwnerMarks(form){
+  return [...form.querySelectorAll('[data-owner-mark]')].map(card => {
+    const get = field => card.querySelector(`[data-mark-field="${field}"]`)?.value.trim() || '';
+    return {
+      type:get('type'),
+      details:get('details'),
+      date:get('date'),
+      reference:get('reference'),
+      status:get('status'),
+      releaseType:get('releaseType'),
+      releaseDate:get('releaseDate'),
+      releaseReference:get('releaseReference'),
+      releaseNotes:get('releaseNotes')
+    };
+  });
+}
+
+function bindOwnerMarkControls(form){
+  const list = form.querySelector('#ownerMarksList');
+  if(!list) return;
+
+  const redraw = marks => {
+    list.innerHTML = renderOwnerMarks(marks);
+    bindOwnerMarkControls(form);
+  };
+
+  form.querySelector('#addOwnerMark').onclick = () => {
+    const marks = collectOwnerMarks(form);
+    marks.push({
+      type:'حجز', details:'', date:'', reference:'', status:'active',
+      releaseType:'', releaseDate:'', releaseReference:'', releaseNotes:''
+    });
+    redraw(marks);
+  };
+
+  form.querySelectorAll('[data-remove-mark]').forEach(button => {
+    button.onclick = () => {
+      const marks = collectOwnerMarks(form);
+      marks.splice(Number(button.dataset.removeMark), 1);
+      redraw(marks);
+    };
+  });
+
+  form.querySelectorAll('[data-mark-field="status"]').forEach(select => {
+    select.onchange = () => {
+      const card = select.closest('[data-owner-mark]');
+      const release = card.querySelector('[data-release-fields]');
+      release.style.display = select.value === 'released' ? '' : 'none';
+    };
+  });
+
+  form.querySelectorAll('[data-release-mark]').forEach(button => {
+    button.onclick = () => {
+      const card = button.closest('[data-owner-mark]');
+      const status = card.querySelector('[data-mark-field="status"]');
+      status.value = 'released';
+      card.querySelector('[data-release-fields]').style.display = '';
+      button.textContent = 'تعديل بيانات الترقين';
+    };
+  });
+}
 
 async function renderEntry(){
   await loadOwners();
   const owners = state.owners;
-  const editing = state.editingId ? owners.find(o => o.id === state.editingId) : null;
+  const editing = state.editingId
+    ? owners.find(o => String(o.id) === String(state.editingId)) : null;
   const canWrite = editing ? can('entryEdit') : can('entryCreate');
 
   const inputs = FIELD_DEFS.map(f => `
@@ -813,7 +965,7 @@ async function renderEntry(){
           <div class="desc">الحقول المعلّمة بـ * إلزامية</div>
         </div>
         ${editing ? '<span class="badge badge-gold">وضع التعديل</span>' : ''}
-      </div>` : ''}
+      </div>
       <div class="card-pad">
         <form id="ownerForm">
           <div class="form-grid">
@@ -822,6 +974,11 @@ async function renderEntry(){
             <div class="field span-3">
               <label>ملاحظات</label>
               <textarea class="input" data-f="notes" placeholder="أي ملاحظات إضافية…">${esc(editing ? editing.notes : '')}</textarea>
+            </div>
+            <div class="field span-3">
+              <label>الإشارات على المالك</label>
+              <div id="ownerMarksList">${renderOwnerMarks(editing ? editing.ownerMarks : [])}</div>
+              <button type="button" class="btn btn-gold btn-sm" id="addOwnerMark">إضافة إشارة</button>
             </div>
           </div>
           <div class="form-actions">
@@ -834,7 +991,7 @@ async function renderEntry(){
           </div>
         </form>
       </div>
-    </div>
+    </div>` : ''}
 
     <div class="card" style="margin-top:20px">
       <div class="card-head">
@@ -1013,7 +1170,15 @@ function buildCertificateHTML(group, requester){
   const p = n => String(n).padStart(2, '0');
   const dstr = `${p(today.getDate())} / ${p(today.getMonth()+1)} / ${today.getFullYear()}`;
 
-  const marksArr = items.map(x => (x.marks || '').trim()).filter(Boolean);
+  const marksArr = items.flatMap(x => {
+    const legacy = (x.marks || '').trim();
+    const ownerMarks = normalizeOwnerMarks(x.ownerMarks).map(mark => {
+      const base = `${mark.type}${mark.details ? ' — ' + mark.details : ''}`;
+      if(mark.status !== 'released') return base;
+      return `${base} — مترقنة (${mark.releaseType || 'ترقين'}${mark.releaseDate ? ' — ' + mark.releaseDate : ''})`;
+    });
+    return legacy ? [legacy, ...ownerMarks] : ownerMarks;
+  });
   const marksText = marksArr.length ? marksArr.join(' ؛ ') : 'لا يوجد إشارات على المسكن المذكور';
 
   const notesText = items.map(x => (x.notes || '').trim()).filter(Boolean)[0] || '—';
@@ -1301,7 +1466,9 @@ const BIND = {
 
   entry(){
     const form = document.getElementById('ownerForm');
+    if(!form) return;
     const scanInput = document.getElementById('scanInput');
+    bindOwnerMarkControls(form);
 
     // ---- الماسح الضوئي ----
     scanInput.focus();
@@ -1348,6 +1515,7 @@ const BIND = {
       form.querySelectorAll('[data-f]').forEach(el => {
         data[el.dataset.f] = el.value.trim();
       });
+      data.ownerMarks = collectOwnerMarks(form);
 
       ['buildingNo','houseNo','name'].forEach(f => {
         if(!data[f]){ ok = false; toast('الحقل الإلزامي فارغ: ' + FIELD_DEFS.find(x=>x.k===f).l, 'error'); }

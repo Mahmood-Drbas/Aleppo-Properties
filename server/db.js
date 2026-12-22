@@ -54,6 +54,26 @@ db.exec(`
   )
 `);
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS owner_marks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    mark_date TEXT NOT NULL DEFAULT '',
+    reference TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    release_type TEXT NOT NULL DEFAULT '',
+    release_date TEXT NOT NULL DEFAULT '',
+    release_reference TEXT NOT NULL DEFAULT '',
+    release_notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(owner_id) REFERENCES owners(id) ON DELETE CASCADE
+  )
+`);
+
+db.exec('CREATE INDEX IF NOT EXISTS idx_owner_marks_owner ON owner_marks(owner_id)');
+
 const ownerFields = [
   'nationalId','verifyNo','buildingNo','houseNo','entrance','name','father',
   'family','mother','share','project','zone','contractNo','contractDate',
@@ -115,6 +135,22 @@ function ownerFromDb(row) {
   out.createdBy = row.created_by;
   out.updatedAt = row.updated_at || null;
   out.updatedBy = row.updated_by || null;
+  out.ownerMarks = db.prepare(`
+    SELECT id, type, details, mark_date, reference, status,
+           release_type, release_date, release_reference, release_notes
+    FROM owner_marks WHERE owner_id = ? ORDER BY id
+  `).all(row.id).map(mark => ({
+    id: mark.id,
+    type: mark.type,
+    details: mark.details,
+    date: mark.mark_date,
+    reference: mark.reference,
+    status: mark.status,
+    releaseType: mark.release_type,
+    releaseDate: mark.release_date,
+    releaseReference: mark.release_reference,
+    releaseNotes: mark.release_notes
+  }));
   return out;
 }
 
@@ -125,6 +161,32 @@ function ownerToDb(owner) {
       ? '' : String(owner[field]).trim();
   });
   return out;
+}
+
+function replaceOwnerMarks(ownerId, marks) {
+  db.prepare('DELETE FROM owner_marks WHERE owner_id = ?').run(ownerId);
+  const insert = db.prepare(`
+    INSERT INTO owner_marks (
+      owner_id, type, details, mark_date, reference, status,
+      release_type, release_date, release_reference, release_notes, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const now = new Date().toISOString();
+  marks.forEach(mark => {
+    insert.run(
+      ownerId,
+      mark.type,
+      mark.details,
+      mark.date,
+      mark.reference,
+      mark.status,
+      mark.releaseType,
+      mark.releaseDate,
+      mark.releaseReference,
+      mark.releaseNotes,
+      now
+    );
+  });
 }
 
 function seed() {
@@ -188,5 +250,5 @@ seed();
 
 module.exports = {
   db, seed, ownerFromDb, ownerToDb, ownerFields,
-  ALL_PERMISSIONS, permissionsForRole, normalizePermissions
+  ALL_PERMISSIONS, permissionsForRole, normalizePermissions, replaceOwnerMarks
 };

@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const {
   db, ownerFromDb, ownerToDb, ownerFields,
-  ALL_PERMISSIONS, permissionsForRole, normalizePermissions
+  ALL_PERMISSIONS, permissionsForRole, normalizePermissions, replaceOwnerMarks
 } = require('./db');
 
 const app = express();
@@ -88,6 +88,27 @@ function validateOwner(body) {
   return { data: out };
 }
 
+function normalizeOwnerMarks(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map(mark => {
+    const type = ['حجز','بيع','أخرى'].includes(mark.type) ? mark.type : 'أخرى';
+    const status = mark.status === 'released' ? 'released' : 'active';
+    const releaseType = ['ترقين كامل','ترقين جزئي','إلغاء الإشارة'].includes(mark.releaseType)
+      ? mark.releaseType : '';
+    return {
+      type,
+      details: String(mark.details || '').trim(),
+      date: String(mark.date || '').trim(),
+      reference: String(mark.reference || '').trim(),
+      status,
+      releaseType,
+      releaseDate: String(mark.releaseDate || '').trim(),
+      releaseReference: String(mark.releaseReference || '').trim(),
+      releaseNotes: String(mark.releaseNotes || '').trim()
+    };
+  });
+}
+
 app.post('/api/auth/login', (req, res) => {
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
@@ -122,11 +143,17 @@ app.post('/api/owners', auth, requirePermission('entryCreate'), (req, res) => {
   const values = ownerToDb(checked.data);
   const columns = Object.keys(values);
   const placeholders = columns.map(() => '?').join(',');
-  const result = db.prepare(`
-    INSERT INTO owners (${columns.join(',')}, created_at, created_by)
-    VALUES (${placeholders}, ?, ?)
-  `).run(...columns.map(k => values[k]), new Date().toISOString(), req.user.username);
-  const owner = ownerFromDb(db.prepare('SELECT * FROM owners WHERE id = ?').get(result.lastInsertRowid));
+  const marks = normalizeOwnerMarks(req.body.ownerMarks);
+  const saveOwner = db.transaction(() => {
+    const result = db.prepare(`
+      INSERT INTO owners (${columns.join(',')}, created_at, created_by)
+      VALUES (${placeholders}, ?, ?)
+    `).run(...columns.map(k => values[k]), new Date().toISOString(), req.user.username);
+    replaceOwnerMarks(result.lastInsertRowid, marks);
+    return result.lastInsertRowid;
+  });
+  const ownerId = saveOwner();
+  const owner = ownerFromDb(db.prepare('SELECT * FROM owners WHERE id = ?').get(ownerId));
   addLog(req, 'إضافة مالك',
     `${owner.name} ${owner.family || ''} — بناء ${owner.buildingNo} مسكن ${owner.houseNo}`, String(owner.id));
   res.status(201).json(owner);
@@ -139,11 +166,16 @@ app.put('/api/owners/:id', auth, requirePermission('entryEdit'), (req, res) => {
   if (checked.error) return res.status(400).json({ error: checked.error });
   const values = ownerToDb(checked.data);
   const assignments = Object.keys(values).map(k => `${k} = ?`).join(',');
-  db.prepare(`
-    UPDATE owners SET ${assignments}, updated_at = ?, updated_by = ?
-    WHERE id = ?
-  `).run(...Object.keys(values).map(k => values[k]), new Date().toISOString(),
-    req.user.username, req.params.id);
+  const marks = normalizeOwnerMarks(req.body.ownerMarks);
+  const updateOwner = db.transaction(() => {
+    db.prepare(`
+      UPDATE owners SET ${assignments}, updated_at = ?, updated_by = ?
+      WHERE id = ?
+    `).run(...Object.keys(values).map(k => values[k]), new Date().toISOString(),
+      req.user.username, req.params.id);
+    replaceOwnerMarks(req.params.id, marks);
+  });
+  updateOwner();
   const owner = ownerFromDb(db.prepare('SELECT * FROM owners WHERE id = ?').get(req.params.id));
   addLog(req, 'تعديل مالك',
     `${owner.name} ${owner.family || ''} — بناء ${owner.buildingNo} مسكن ${owner.houseNo}`, String(owner.id));
